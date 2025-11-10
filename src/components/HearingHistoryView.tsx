@@ -1,0 +1,92 @@
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Plus, Edit } from "lucide-react";
+import { mockHearingHistory } from "@/data/mockData";
+import { HearingHistory } from "@/types";
+import StatusUpdateModal from "./StatusUpdateModal";
+
+const HearingHistoryView = () => {
+  const [showStatusModal, setShowStatusModal] = useState(false);
+
+  const getCategoryColor = (category: string) => {
+    switch (category) {
+      case "経営者情報":
+        return "bg-chart-4/10 text-chart-4 border-chart-4/20";
+      case "事業計画":
+        return "bg-chart-1/10 text-chart-1 border-chart-1/20";
+      case "組織・人材":
+        return "bg-chart-2/10 text-chart-2 border-chart-2/20";
+      case "業務・財務":
+        return "bg-chart-3/10 text-chart-3 border-chart-3/20";
+      default:
+        return "bg-muted text-muted-foreground";
+    }
+  };
+
+  const groupedHistory = mockHearingHistory.reduce((acc, item) => {
+    if (!acc[item.category]) {
+      acc[item.category] = [];
+    }
+    acc[item.category].push(item);
+    return acc;
+  }, {} as Record<string, HearingHistory[]>);
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle>ヒアリング履歴</CardTitle>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => setShowStatusModal(true)}>
+                <Edit className="h-4 w-4 mr-2" />
+                ステータス修正
+              </Button>
+              <Button size="sm">
+                <Plus className="h-4 w-4 mr-2" />
+                メモを追加
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {Object.entries(groupedHistory).map(([category, items]) => (
+            <div key={category} className="space-y-3">
+              <h3 className="font-semibold text-sm text-foreground flex items-center gap-2">
+                <Badge className={getCategoryColor(category)} variant="outline">
+                  {category}
+                </Badge>
+              </h3>
+              <div className="space-y-3 pl-4 border-l-2 border-muted">
+                {items.map((item) => (
+                  <div key={item.id} className="relative pl-4">
+                    <div className="absolute left-0 top-2 w-2 h-2 bg-primary rounded-full -translate-x-[9px]" />
+                    <div className="bg-card border rounded-lg p-4">
+                      <p className="text-sm text-foreground mb-2 leading-relaxed">
+                        {item.content}
+                      </p>
+                      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                        <span>{item.staffName}</span>
+                        <span>•</span>
+                        <span>{item.date}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      <StatusUpdateModal
+        open={showStatusModal}
+        onClose={() => setShowStatusModal(false)}
+      />
+    </>
+  );
+};
+
+export default HearingHistoryView;
