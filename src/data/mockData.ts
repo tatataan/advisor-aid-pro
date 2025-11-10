@@ -103,26 +103,65 @@ export const mockManagementStatus: ManagementStatus = {
 };
 
 export const mockKPIData: KPIData = {
-  anp: [
-    { month: "4月", value: 820 },
-    { month: "5月", value: 850 },
-    { month: "6月", value: 880 },
-    { month: "7月", value: 920 },
-    { month: "8月", value: 950 },
-    { month: "9月", value: 980 },
+  // 成果に関する指標
+  achievementRate: [
+    { month: "4月", value: 92 },
+    { month: "5月", value: 95 },
+    { month: "6月", value: 98 },
+    { month: "7月", value: 103 },
+    { month: "8月", value: 107 },
+    { month: "9月", value: 112 },
   ],
-  contracts: [
-    { month: "4月", value: 1250 },
-    { month: "5月", value: 1280 },
-    { month: "6月", value: 1310 },
-    { month: "7月", value: 1290 },
-    { month: "8月", value: 1330 },
-    { month: "9月", value: 1360 },
+  avgContractValue: [
+    { month: "4月", value: 45000 },
+    { month: "5月", value: 47000 },
+    { month: "6月", value: 48500 },
+    { month: "7月", value: 49200 },
+    { month: "8月", value: 51000 },
+    { month: "9月", value: 52500 },
   ],
-  retention: [
-    { category: "継続", value: 82, fill: "hsl(var(--chart-2))" },
-    { category: "失効", value: 18, fill: "hsl(var(--muted))" },
+  crossSellRate: [
+    { month: "4月", value: 32 },
+    { month: "5月", value: 35 },
+    { month: "6月", value: 38 },
+    { month: "7月", value: 40 },
+    { month: "8月", value: 42 },
+    { month: "9月", value: 45 },
   ],
+  
+  // 育成・品質に関する指標
+  qualityScore: [
+    { month: "4月", value: 78 },
+    { month: "5月", value: 80 },
+    { month: "6月", value: 82 },
+    { month: "7月", value: 85 },
+    { month: "8月", value: 87 },
+    { month: "9月", value: 89 },
+  ],
+  trainingParticipation: [
+    { category: "参加", value: 85, fill: "hsl(var(--chart-2))" },
+    { category: "未参加", value: 15, fill: "hsl(var(--muted))" },
+  ],
+  retentionRate: 94,
+  
+  // 活動に関する指標
+  visitFrequency: [
+    { month: "4月", planned: 12, actual: 11 },
+    { month: "5月", planned: 12, actual: 12 },
+    { month: "6月", planned: 12, actual: 13 },
+    { month: "7月", planned: 12, actual: 12 },
+    { month: "8月", planned: 12, actual: 14 },
+    { month: "9月", planned: 12, actual: 13 },
+  ],
+  proposalSupport: [
+    { month: "4月", value: 8 },
+    { month: "5月", value: 9 },
+    { month: "6月", value: 11 },
+    { month: "7月", value: 10 },
+    { month: "8月", value: 13 },
+    { month: "9月", value: 12 },
+  ],
+  policyAdoptionRate: 78,
 };
 
 export const mockHearingHistory: HearingHistory[] = [

@@ -82,31 +82,50 @@ const AgencySummary = () => {
         </CardContent>
       </Card>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">ANP推移</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={200}>
-              <BarChart data={mockKPIData.anp}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="month" fontSize={12} />
-                <YAxis fontSize={12} />
-                <Tooltip />
-                <Bar dataKey="value" fill="hsl(var(--chart-1))" />
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
+      {/* 成果に関する指標 */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">1. 成果に関する指標</CardTitle>
+          <p className="text-sm text-muted-foreground">代理店のパフォーマンス</p>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="grid gap-6 md:grid-cols-2">
+            <div>
+              <h4 className="text-sm font-medium mb-3 text-foreground">実績達成率（目標比%）</h4>
+              <ResponsiveContainer width="100%" height={200}>
+                <LineChart data={mockKPIData.achievementRate}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" fontSize={12} />
+                  <YAxis fontSize={12} domain={[80, 120]} />
+                  <Tooltip />
+                  <Line
+                    type="monotone"
+                    dataKey="value"
+                    stroke="hsl(var(--chart-1))"
+                    strokeWidth={2}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">保有契約高推移</CardTitle>
-          </CardHeader>
-          <CardContent>
+            <div>
+              <h4 className="text-sm font-medium mb-3 text-foreground">平均単価推移（円）</h4>
+              <ResponsiveContainer width="100%" height={200}>
+                <BarChart data={mockKPIData.avgContractValue}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" fontSize={12} />
+                  <YAxis fontSize={12} />
+                  <Tooltip />
+                  <Bar dataKey="value" fill="hsl(var(--chart-2))" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div>
+            <h4 className="text-sm font-medium mb-3 text-foreground">多種目販売（クロスセル）促進率（%）</h4>
             <ResponsiveContainer width="100%" height={200}>
-              <LineChart data={mockKPIData.contracts}>
+              <LineChart data={mockKPIData.crossSellRate}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="month" fontSize={12} />
                 <YAxis fontSize={12} />
@@ -114,42 +133,120 @@ const AgencySummary = () => {
                 <Line
                   type="monotone"
                   dataKey="value"
-                  stroke="hsl(var(--chart-2))"
+                  stroke="hsl(var(--chart-3))"
                   strokeWidth={2}
                 />
               </LineChart>
             </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+        </CardContent>
+      </Card>
 
+      {/* 育成・品質に関する指標 */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">13ヶ月目継続率</CardTitle>
+          <CardTitle className="text-lg">2. 育成・品質に関する指標</CardTitle>
+          <p className="text-sm text-muted-foreground">代理店の能力・コンプライアンス</p>
         </CardHeader>
-        <CardContent>
-          <ResponsiveContainer width="100%" height={200}>
-            <PieChart>
-              <Pie
-                data={mockKPIData.retention}
-                cx="50%"
-                cy="50%"
-                innerRadius={60}
-                outerRadius={80}
-                paddingAngle={2}
-                dataKey="value"
-              >
-                {mockKPIData.retention.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.fill} />
-                ))}
-              </Pie>
-              <Tooltip />
-              <Legend />
-            </PieChart>
-          </ResponsiveContainer>
-          <p className="text-center text-2xl font-bold text-foreground mt-2">
-            82%
-          </p>
+        <CardContent className="space-y-6">
+          <div className="grid gap-6 md:grid-cols-2">
+            <div>
+              <h4 className="text-sm font-medium mb-3 text-foreground">募集品質スコア</h4>
+              <ResponsiveContainer width="100%" height={200}>
+                <LineChart data={mockKPIData.qualityScore}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" fontSize={12} />
+                  <YAxis fontSize={12} domain={[70, 100]} />
+                  <Tooltip />
+                  <Line
+                    type="monotone"
+                    dataKey="value"
+                    stroke="hsl(var(--chart-4))"
+                    strokeWidth={2}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+
+            <div>
+              <h4 className="text-sm font-medium mb-3 text-foreground">研修参加状況</h4>
+              <ResponsiveContainer width="100%" height={200}>
+                <PieChart>
+                  <Pie
+                    data={mockKPIData.trainingParticipation}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={80}
+                    paddingAngle={2}
+                    dataKey="value"
+                  >
+                    {mockKPIData.trainingParticipation.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.fill} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+              <p className="text-center text-2xl font-bold text-foreground mt-2">
+                {mockKPIData.trainingParticipation[0].value}%
+              </p>
+            </div>
+          </div>
+
+          <div className="p-4 bg-muted/50 rounded-lg">
+            <div className="flex items-center justify-between">
+              <span className="font-medium text-foreground">定着・継続率</span>
+              <span className="text-2xl font-bold text-foreground">{mockKPIData.retentionRate}%</span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 活動に関する指標 */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">3. 活動に関する指標</CardTitle>
+          <p className="text-sm text-muted-foreground">プロセス・効率性</p>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="grid gap-6 md:grid-cols-2">
+            <div>
+              <h4 className="text-sm font-medium mb-3 text-foreground">訪問・面談頻度（計画vs実績）</h4>
+              <ResponsiveContainer width="100%" height={200}>
+                <BarChart data={mockKPIData.visitFrequency}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" fontSize={12} />
+                  <YAxis fontSize={12} />
+                  <Tooltip />
+                  <Legend />
+                  <Bar dataKey="planned" fill="hsl(var(--muted))" name="計画" />
+                  <Bar dataKey="actual" fill="hsl(var(--chart-5))" name="実績" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+
+            <div>
+              <h4 className="text-sm font-medium mb-3 text-foreground">提案実行支援件数</h4>
+              <ResponsiveContainer width="100%" height={200}>
+                <BarChart data={mockKPIData.proposalSupport}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" fontSize={12} />
+                  <YAxis fontSize={12} />
+                  <Tooltip />
+                  <Bar dataKey="value" fill="hsl(var(--chart-1))" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="p-4 bg-muted/50 rounded-lg">
+            <div className="flex items-center justify-between">
+              <span className="font-medium text-foreground">本部施策の浸透率</span>
+              <span className="text-2xl font-bold text-foreground">{mockKPIData.policyAdoptionRate}%</span>
+            </div>
+          </div>
         </CardContent>
       </Card>
     </div>

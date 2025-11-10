@@ -36,9 +36,20 @@ export interface ManagementStatus {
 }
 
 export interface KPIData {
-  anp: { month: string; value: number }[];
-  contracts: { month: string; value: number }[];
-  retention: { category: string; value: number; fill: string }[];
+  // 成果に関する指標
+  achievementRate: { month: string; value: number }[]; // 実績達成率
+  avgContractValue: { month: string; value: number }[]; // 平均単価
+  crossSellRate: { month: string; value: number }[]; // クロスセル率
+  
+  // 育成・品質に関する指標
+  qualityScore: { month: string; value: number }[]; // 募集品質スコア
+  trainingParticipation: { category: string; value: number; fill: string }[]; // 研修参加状況
+  retentionRate: number; // 定着・継続率
+  
+  // 活動に関する指標
+  visitFrequency: { month: string; planned: number; actual: number }[]; // 訪問実績
+  proposalSupport: { month: string; value: number }[]; // 提案実行支援件数
+  policyAdoptionRate: number; // 本部施策の浸透率
 }
 
 export interface HearingHistory {
