@@ -37,9 +37,8 @@ export interface ManagementStatus {
 
 export interface KPIData {
   // 成果に関する指標
-  achievementRate: { month: string; value: number }[]; // 実績達成率
-  avgContractValue: { month: string; value: number }[]; // 平均単価
-  crossSellRate: { month: string; value: number }[]; // クロスセル率
+  achievementRateANP: { month: string; monthly: number; cumulative: number }[]; // 新契約ANP達成率（月別・累計）
+  achievementRateContracts: { month: string; monthly: number; cumulative: number }[]; // 新規契約件数達成率（月別・累計）
   
   // 育成・品質に関する指標
   qualityScore: { month: string; value: number }[]; // 募集品質スコア

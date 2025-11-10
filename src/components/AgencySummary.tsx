@@ -91,53 +91,60 @@ const AgencySummary = () => {
         <CardContent className="space-y-6">
           <div className="grid gap-6 md:grid-cols-2">
             <div>
-              <h4 className="text-sm font-medium mb-3 text-foreground">実績達成率（目標比%）</h4>
+              <h4 className="text-sm font-medium mb-3 text-foreground">新契約ANP達成率（目標比%）</h4>
               <ResponsiveContainer width="100%" height={200}>
-                <LineChart data={mockKPIData.achievementRate}>
+                <LineChart data={mockKPIData.achievementRateANP}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="month" fontSize={12} />
                   <YAxis fontSize={12} domain={[80, 120]} />
                   <Tooltip />
+                  <Legend />
                   <Line
                     type="monotone"
-                    dataKey="value"
+                    dataKey="monthly"
                     stroke="hsl(var(--chart-1))"
                     strokeWidth={2}
+                    name="月別"
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="cumulative"
+                    stroke="hsl(var(--chart-2))"
+                    strokeWidth={2}
+                    strokeDasharray="5 5"
+                    name="年間累計"
                   />
                 </LineChart>
               </ResponsiveContainer>
             </div>
 
             <div>
-              <h4 className="text-sm font-medium mb-3 text-foreground">平均単価推移（円）</h4>
+              <h4 className="text-sm font-medium mb-3 text-foreground">新規契約件数達成率（目標比%）</h4>
               <ResponsiveContainer width="100%" height={200}>
-                <BarChart data={mockKPIData.avgContractValue}>
+                <LineChart data={mockKPIData.achievementRateContracts}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="month" fontSize={12} />
-                  <YAxis fontSize={12} />
+                  <YAxis fontSize={12} domain={[80, 120]} />
                   <Tooltip />
-                  <Bar dataKey="value" fill="hsl(var(--chart-2))" />
-                </BarChart>
+                  <Legend />
+                  <Line
+                    type="monotone"
+                    dataKey="monthly"
+                    stroke="hsl(var(--chart-3))"
+                    strokeWidth={2}
+                    name="月別"
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="cumulative"
+                    stroke="hsl(var(--chart-4))"
+                    strokeWidth={2}
+                    strokeDasharray="5 5"
+                    name="年間累計"
+                  />
+                </LineChart>
               </ResponsiveContainer>
             </div>
-          </div>
-
-          <div>
-            <h4 className="text-sm font-medium mb-3 text-foreground">多種目販売（クロスセル）促進率（%）</h4>
-            <ResponsiveContainer width="100%" height={200}>
-              <LineChart data={mockKPIData.crossSellRate}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="month" fontSize={12} />
-                <YAxis fontSize={12} />
-                <Tooltip />
-                <Line
-                  type="monotone"
-                  dataKey="value"
-                  stroke="hsl(var(--chart-3))"
-                  strokeWidth={2}
-                />
-              </LineChart>
-            </ResponsiveContainer>
           </div>
         </CardContent>
       </Card>

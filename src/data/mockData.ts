@@ -104,29 +104,21 @@ export const mockManagementStatus: ManagementStatus = {
 
 export const mockKPIData: KPIData = {
   // 成果に関する指標
-  achievementRate: [
-    { month: "4月", value: 92 },
-    { month: "5月", value: 95 },
-    { month: "6月", value: 98 },
-    { month: "7月", value: 103 },
-    { month: "8月", value: 107 },
-    { month: "9月", value: 112 },
+  achievementRateANP: [
+    { month: "4月", monthly: 92, cumulative: 92 },
+    { month: "5月", monthly: 95, cumulative: 93.5 },
+    { month: "6月", monthly: 98, cumulative: 95 },
+    { month: "7月", monthly: 103, cumulative: 97 },
+    { month: "8月", monthly: 107, cumulative: 99 },
+    { month: "9月", monthly: 112, cumulative: 101.2 },
   ],
-  avgContractValue: [
-    { month: "4月", value: 45000 },
-    { month: "5月", value: 47000 },
-    { month: "6月", value: 48500 },
-    { month: "7月", value: 49200 },
-    { month: "8月", value: 51000 },
-    { month: "9月", value: 52500 },
-  ],
-  crossSellRate: [
-    { month: "4月", value: 32 },
-    { month: "5月", value: 35 },
-    { month: "6月", value: 38 },
-    { month: "7月", value: 40 },
-    { month: "8月", value: 42 },
-    { month: "9月", value: 45 },
+  achievementRateContracts: [
+    { month: "4月", monthly: 88, cumulative: 88 },
+    { month: "5月", monthly: 94, cumulative: 91 },
+    { month: "6月", monthly: 102, cumulative: 94.7 },
+    { month: "7月", monthly: 98, cumulative: 95.5 },
+    { month: "8月", monthly: 105, cumulative: 97.4 },
+    { month: "9月", monthly: 110, cumulative: 99.5 },
   ],
   
   // 育成・品質に関する指標
