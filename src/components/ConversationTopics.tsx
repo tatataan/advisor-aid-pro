@@ -52,7 +52,7 @@ const ConversationTopics = () => {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold text-foreground">
-            AI提案トピック
+            代理店サポート テーマ一覧
           </h2>
           <Select value={sortBy} onValueChange={(v: any) => setSortBy(v)}>
             <SelectTrigger className="w-[200px]">

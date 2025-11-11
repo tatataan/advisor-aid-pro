@@ -39,26 +39,26 @@ const HearingHistoryView = () => {
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle>ヒアリング履歴</CardTitle>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={() => setShowStatusModal(true)}>
-                <Edit className="h-4 w-4 mr-2" />
-                ステータス修正
-              </Button>
-              <Button size="sm">
-                <Plus className="h-4 w-4 mr-2" />
-                メモを追加
-              </Button>
-            </div>
+            <Button variant="outline" size="sm" onClick={() => setShowStatusModal(true)}>
+              <Edit className="h-4 w-4 mr-2" />
+              ステータス修正
+            </Button>
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
           {Object.entries(groupedHistory).map(([category, items]) => (
             <div key={category} className="space-y-3">
-              <h3 className="font-semibold text-sm text-foreground flex items-center gap-2">
-                <Badge className={getCategoryColor(category)} variant="outline">
-                  {category}
-                </Badge>
-              </h3>
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold text-sm text-foreground flex items-center gap-2">
+                  <Badge className={getCategoryColor(category)} variant="outline">
+                    {category}
+                  </Badge>
+                </h3>
+                <Button size="sm" variant="outline">
+                  <Plus className="h-4 w-4 mr-2" />
+                  メモを追加
+                </Button>
+              </div>
               <div className="space-y-3 pl-4 border-l-2 border-muted">
                 {items.map((item) => (
                   <div key={item.id} className="relative pl-4">

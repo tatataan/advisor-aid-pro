@@ -61,7 +61,7 @@ const AgencyDetail = () => {
       <main className="mx-auto max-w-6xl px-6 py-8">
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="mb-6">
-            <TabsTrigger value="topics">会話トピック</TabsTrigger>
+            <TabsTrigger value="topics">代理店サポート テーマ一覧</TabsTrigger>
             <TabsTrigger value="summary">代理店概況</TabsTrigger>
           </TabsList>
 
