@@ -14,7 +14,119 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      agency_topics: {
+        Row: {
+          agency_id: string
+          created_at: string
+          id: string
+          notes: string | null
+          status: string
+          theme_id: string
+          updated_at: string
+        }
+        Insert: {
+          agency_id: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          status?: string
+          theme_id: string
+          updated_at?: string
+        }
+        Update: {
+          agency_id?: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          status?: string
+          theme_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agency_topics_theme_id_fkey"
+            columns: ["theme_id"]
+            isOneToOne: false
+            referencedRelation: "themes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hearing_history: {
+        Row: {
+          agency_id: string
+          content: string
+          created_at: string
+          date: string
+          id: string
+          major_theme: string
+          middle_theme: string
+          staff_name: string
+          updated_at: string
+        }
+        Insert: {
+          agency_id: string
+          content: string
+          created_at?: string
+          date: string
+          id?: string
+          major_theme: string
+          middle_theme: string
+          staff_name: string
+          updated_at?: string
+        }
+        Update: {
+          agency_id?: string
+          content?: string
+          created_at?: string
+          date?: string
+          id?: string
+          major_theme?: string
+          middle_theme?: string
+          staff_name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      themes: {
+        Row: {
+          created_at: string
+          detail_theme: string
+          id: string
+          major_theme: string
+          manager_script: string
+          middle_theme: string
+          priority: string
+          recruiter_script: string | null
+          sample_data: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          detail_theme: string
+          id?: string
+          major_theme: string
+          manager_script: string
+          middle_theme: string
+          priority: string
+          recruiter_script?: string | null
+          sample_data: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          detail_theme?: string
+          id?: string
+          major_theme?: string
+          manager_script?: string
+          middle_theme?: string
+          priority?: string
+          recruiter_script?: string | null
+          sample_data?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

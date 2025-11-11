@@ -2,6 +2,15 @@ export type AgencyStatus = "critical" | "warning" | "good";
 export type Priority = "high" | "medium" | "low";
 export type TopicCategory = "business_plan" | "organization" | "operations" | "industry" | "region" | "icebreaker";
 
+// 大テーマの型
+export type MajorTheme = 
+  | "I. 経営・戦略"
+  | "II. 販売・市場"
+  | "III. 人材・育成"
+  | "IV. 品質・事務"
+  | "V. 関係性・要望"
+  | "VI. アイスブレイク・リレーション構築";
+
 export interface Agency {
   id: string;
   name: string;
@@ -15,18 +24,33 @@ export interface Alert {
   status: "未着手" | "進行中" | "対応済み";
 }
 
+// テーママスター（データベース定義）
+export interface ThemeMaster {
+  id: string;
+  major_theme: MajorTheme;
+  middle_theme: string;
+  detail_theme: string;
+  sample_data: string;
+  manager_script: string;
+  recruiter_script?: string;
+  priority: Priority;
+  created_at: string;
+  updated_at: string;
+}
+
+// 会話トピック（UIで使用）
 export interface ConversationTopic {
   id: string;
-  category: TopicCategory;
-  categoryLabel: string;
+  majorTheme: MajorTheme;
+  middleTheme: string;
+  detailTheme: string;
   priority: Priority;
   title: string;
   summary: string;
-  background: string;
-  proposedAction: string;
-  supportMeasures: string;
-  referenceUrl?: string;
-  relatedHistoryIds?: string[];
+  managerScript: string;
+  recruiterScript?: string;
+  status?: "未着手" | "進行中" | "対応済み";
+  notes?: string;
 }
 
 export interface ManagementStatus {
@@ -53,10 +77,14 @@ export interface KPIData {
 
 export interface HearingHistory {
   id: string;
-  category: "経営者情報" | "事業計画" | "組織・人材" | "業務・財務";
+  agency_id: string;
+  major_theme: MajorTheme;
+  middle_theme: string;
   content: string;
-  staffName: string;
+  staff_name: string;
   date: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface StatusUpdateForm {
