@@ -5,12 +5,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { AlertCircle } from "lucide-react";
 import TopicDetailModal from "./TopicDetailModal";
 import { ConversationTopic } from "@/types";
-import { useThemes } from "@/hooks/useThemes";
+import { useConversationTopics } from "@/hooks/useConversationTopics";
+import { useParams } from "react-router-dom";
 
 const ConversationTopics = () => {
+  const { id: agencyId } = useParams();
   const [sortBy, setSortBy] = useState<"priority" | "category">("priority");
   const [selectedTopic, setSelectedTopic] = useState<ConversationTopic | null>(null);
-  const { data: topics = [], isLoading } = useThemes();
+  const { data: topics = [], isLoading } = useConversationTopics(agencyId || "1");
 
   const getPriorityBadgeVariant = (priority: string) => {
     switch (priority) {
@@ -50,22 +52,6 @@ const ConversationTopics = () => {
     }
   });
 
-  // 大テーマ・中テーマでグループ化
-  const groupedTopics = sortedTopics.reduce((acc, topic) => {
-    const majorKey = topic.majorTheme;
-    const middleKey = topic.middleTheme;
-    
-    if (!acc[majorKey]) {
-      acc[majorKey] = {};
-    }
-    if (!acc[majorKey][middleKey]) {
-      acc[majorKey][middleKey] = [];
-    }
-    acc[majorKey][middleKey].push(topic);
-    
-    return acc;
-  }, {} as Record<string, Record<string, ConversationTopic[]>>);
-
   if (isLoading) {
     return (
       <Card>
@@ -99,48 +85,45 @@ const ConversationTopics = () => {
             </Select>
           </div>
         </CardHeader>
-        <CardContent className="space-y-6">
-          {Object.entries(groupedTopics).map(([majorTheme, middleThemes]) => (
-            <div key={majorTheme} className="space-y-4">
-              <div className="flex items-center gap-2">
-                <h2 className="font-bold text-lg text-foreground">{majorTheme}</h2>
-              </div>
-              
-              {Object.entries(middleThemes).map(([middleTheme, topicList]) => (
-                <div key={middleTheme} className="ml-4 space-y-3">
-                  <h3 className="font-semibold text-base text-foreground border-l-4 border-primary pl-3">
-                    {middleTheme}
-                  </h3>
-                  
-                  <div className="ml-4 grid gap-3">
-                    {topicList.map((topic) => (
-                      <Card
-                        key={topic.id}
-                        className="cursor-pointer hover:shadow-md transition-shadow"
-                        onClick={() => setSelectedTopic(topic)}
-                      >
-                        <CardContent className="p-4">
-                          <div className="flex items-start justify-between gap-4">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-2">
-                                <Badge variant={getPriorityBadgeVariant(topic.priority)} className="text-xs">
-                                  優先度: {getPriorityLabel(topic.priority)}
-                                </Badge>
-                              </div>
-                              <h4 className="font-semibold mb-2 text-foreground">{topic.title}</h4>
-                              <p className="text-sm text-muted-foreground line-clamp-2">
-                                {topic.summary}
-                              </p>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
+        <CardContent className="space-y-3">
+          <div className="grid gap-3">
+            {sortedTopics.map((topic) => (
+              <Card
+                key={topic.id}
+                className="cursor-pointer hover:shadow-md transition-all duration-200 hover:border-primary/50"
+                onClick={() => setSelectedTopic(topic)}
+              >
+                <CardContent className="p-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1 space-y-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Badge variant="outline" className="text-xs">
+                          {topic.majorTheme}
+                        </Badge>
+                        <Badge variant="outline" className="text-xs">
+                          {topic.middleTheme}
+                        </Badge>
+                        <Badge variant={getPriorityBadgeVariant(topic.priority)}>
+                          {getPriorityLabel(topic.priority)}
+                        </Badge>
+                        {topic.status && (
+                          <Badge variant="secondary" className="text-xs">
+                            {topic.status}
+                          </Badge>
+                        )}
+                      </div>
+                      <h4 className="font-semibold text-base leading-tight">
+                        {topic.title}
+                      </h4>
+                      <p className="text-sm text-muted-foreground line-clamp-2">
+                        {topic.background}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          ))}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         </CardContent>
       </Card>
 

@@ -52,6 +52,65 @@ export type Database = {
           },
         ]
       }
+      conversation_topics: {
+        Row: {
+          agency_id: string
+          background: string
+          created_at: string
+          id: string
+          manager_script: string
+          notes: string | null
+          priority: string
+          proposed_action: string
+          recruiter_script: string | null
+          reference_links: Json
+          status: string
+          theme_id: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          agency_id: string
+          background: string
+          created_at?: string
+          id?: string
+          manager_script: string
+          notes?: string | null
+          priority?: string
+          proposed_action: string
+          recruiter_script?: string | null
+          reference_links?: Json
+          status?: string
+          theme_id?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          agency_id?: string
+          background?: string
+          created_at?: string
+          id?: string
+          manager_script?: string
+          notes?: string | null
+          priority?: string
+          proposed_action?: string
+          recruiter_script?: string | null
+          reference_links?: Json
+          status?: string
+          theme_id?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_topics_theme_id_fkey"
+            columns: ["theme_id"]
+            isOneToOne: false
+            referencedRelation: "themes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hearing_history: {
         Row: {
           agency_id: string

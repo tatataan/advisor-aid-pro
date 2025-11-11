@@ -41,14 +41,20 @@ export interface ThemeMaster {
 // 会話トピック（UIで使用）
 export interface ConversationTopic {
   id: string;
+  themeId: string;
+  agencyId: string;
   majorTheme: MajorTheme;
   middleTheme: string;
   detailTheme: string;
-  priority: Priority;
+  
   title: string;
-  summary: string;
+  background: string;
   managerScript: string;
   recruiterScript?: string;
+  proposedAction: string;
+  referenceLinks: string[];
+  
+  priority: Priority;
   status?: "未着手" | "進行中" | "対応済み";
   notes?: string;
 }

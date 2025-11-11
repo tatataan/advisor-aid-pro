@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MessageSquare, Users } from "lucide-react";
+import { MessageSquare, Users, ExternalLink } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface TopicDetailModalProps {
@@ -76,7 +76,7 @@ const TopicDetailModal = ({ topic, onClose }: TopicDetailModalProps) => {
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <div className="space-y-3">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <Badge variant="outline" className="text-xs">
                 {topic.majorTheme}
               </Badge>
@@ -86,13 +86,52 @@ const TopicDetailModal = ({ topic, onClose }: TopicDetailModalProps) => {
               <Badge variant={getPriorityBadgeVariant(topic.priority)}>
                 優先度: {getPriorityLabel(topic.priority)}
               </Badge>
+              {topic.status && (
+                <Badge variant="secondary" className="text-xs">
+                  {topic.status}
+                </Badge>
+              )}
             </div>
             <DialogTitle className="text-xl">{topic.title}</DialogTitle>
-            {topic.summary && (
-              <p className="text-sm text-muted-foreground">{topic.summary}</p>
-            )}
           </div>
         </DialogHeader>
+
+        <div className="space-y-4 py-4">
+          <div>
+            <h3 className="font-semibold mb-2 text-foreground">背景</h3>
+            <div className="bg-muted/50 p-4 rounded-lg">
+              <p className="text-sm leading-relaxed whitespace-pre-wrap">
+                {topic.background}
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="font-semibold mb-2 text-foreground">提案アクション</h3>
+            <div className="bg-muted/50 p-4 rounded-lg">
+              <p className="text-sm leading-relaxed whitespace-pre-wrap">
+                {topic.proposedAction}
+              </p>
+            </div>
+          </div>
+
+          {topic.referenceLinks && topic.referenceLinks.length > 0 && (
+            <div>
+              <h3 className="font-semibold mb-2 text-foreground">参考リンク</h3>
+              <div className="space-y-2">
+                {topic.referenceLinks.map((link, index) => (
+                  <div
+                    key={index}
+                    className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                    <span>{link}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
 
         <Tabs defaultValue="manager" className="w-full">
           <TabsList className="grid w-full grid-cols-2">
