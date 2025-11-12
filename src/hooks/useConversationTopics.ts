@@ -8,29 +8,45 @@ export const useConversationTopics = (agencyId: string) => {
     queryFn: async () => {
       const { data: topicsData, error: topicsError } = await supabase
         .from("conversation_topics")
-        .select("*, themes(*)")
+        .select("*")
         .eq("agency_id", agencyId)
         .order("priority", { ascending: false });
 
       if (topicsError) throw topicsError;
 
-      const topics: ConversationTopic[] = topicsData.map((topic: any) => ({
-        id: topic.id,
-        themeIds: topic.theme_ids || [],
-        agencyId: topic.agency_id,
-        majorTheme: topic.themes?.major_theme || "",
-        middleTheme: topic.themes?.middle_theme || "",
-        detailTheme: topic.themes?.detail_theme || "",
-        title: topic.title,
-        background: topic.background,
-        managerScript: topic.manager_script,
-        recruiterScript: topic.recruiter_script || undefined,
-        proposedAction: topic.proposed_action,
-        referenceLinks: topic.reference_links || [],
-        priority: topic.priority,
-        status: topic.status,
-        notes: topic.notes || undefined,
-      }));
+      const topics: ConversationTopic[] = await Promise.all(
+        topicsData.map(async (topic: any) => {
+          let themeData = null;
+          
+          if (topic.theme_ids && topic.theme_ids.length > 0) {
+            const { data } = await supabase
+              .from("themes")
+              .select("*")
+              .eq("id", topic.theme_ids[0])
+              .maybeSingle();
+            
+            themeData = data;
+          }
+
+          return {
+            id: topic.id,
+            themeIds: topic.theme_ids || [],
+            agencyId: topic.agency_id,
+            majorTheme: themeData?.major_theme || "",
+            middleTheme: themeData?.middle_theme || "",
+            detailTheme: themeData?.detail_theme || "",
+            title: topic.title,
+            background: topic.background,
+            managerScript: topic.manager_script,
+            recruiterScript: topic.recruiter_script || undefined,
+            proposedAction: topic.proposed_action,
+            referenceLinks: topic.reference_links || [],
+            priority: topic.priority,
+            status: topic.status,
+            notes: topic.notes || undefined,
+          };
+        })
+      );
 
       return topics;
     },
