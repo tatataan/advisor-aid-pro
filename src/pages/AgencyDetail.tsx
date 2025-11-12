@@ -8,6 +8,7 @@ import AgencySummary from "@/components/AgencySummary";
 import HearingHistoryView from "@/components/HearingHistoryView";
 import { AgencyInfo } from "@/components/AgencyInfo";
 import { useAgency } from "@/hooks/useAgencies";
+import { AnalyzeHearingButton } from "@/components/AnalyzeHearingButton";
 
 const AgencyDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -33,14 +34,16 @@ const AgencyDetail = () => {
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto p-4 md:p-8">
-        <Button
-          variant="ghost"
-          className="mb-6"
-          onClick={() => navigate("/")}
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          代理店一覧に戻る
-        </Button>
+        <div className="flex items-center justify-between mb-6">
+          <Button
+            variant="ghost"
+            onClick={() => navigate("/")}
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            代理店一覧に戻る
+          </Button>
+          <AnalyzeHearingButton />
+        </div>
 
         <div className="flex items-center gap-6 mb-8">
           <Avatar className="h-24 w-24">
