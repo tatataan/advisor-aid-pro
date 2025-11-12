@@ -33,12 +33,18 @@ export const useThemesWithHistory = (agencyId: string) => {
   return useQuery({
     queryKey: ["themes-with-history", agencyId],
     queryFn: async () => {
+      // Fetch agency_topics for this agency
+      const { data: agencyTopics, error: agencyTopicsError } = await supabase
+        .from("agency_topics")
+        .select("*")
+        .eq("agency_id", agencyId);
+
+      if (agencyTopicsError) throw agencyTopicsError;
+
       // Fetch all themes
       const { data: themes, error: themesError } = await supabase
         .from("themes")
-        .select("*")
-        .order("major_theme")
-        .order("middle_theme");
+        .select("*");
 
       if (themesError) throw themesError;
 
@@ -51,12 +57,19 @@ export const useThemesWithHistory = (agencyId: string) => {
 
       if (historyError) throw historyError;
 
-      // Group themes by major_theme and middle_theme
+      // Group agency topics by major_theme and middle_theme
       const majorThemeMap = new Map<MajorTheme, Map<string, MiddleThemeWithHistory>>();
 
-      themes?.forEach((theme) => {
+      agencyTopics?.forEach((agencyTopic) => {
+        // Find the corresponding theme
+        const theme = themes?.find(t => t.id === agencyTopic.theme_id);
+        if (!theme) return;
+        
         const majorTheme = theme.major_theme as MajorTheme;
         const middleTheme = theme.middle_theme;
+
+        // Skip アイスブレーク theme
+        if (theme.major_theme === "アイスブレーク") return;
 
         if (!majorThemeMap.has(majorTheme)) {
           majorThemeMap.set(majorTheme, new Map());
@@ -74,7 +87,7 @@ export const useThemesWithHistory = (agencyId: string) => {
 
           middleThemeMap.set(middleTheme, {
             middleTheme,
-            status: assignStatus(hasHistory),
+            status: agencyTopic.status as MiddleThemeStatus,
             historyItems,
             hasHistory,
           });
