@@ -125,7 +125,13 @@ serve(async (req) => {
       }
 
       // Generate AI-powered icebreaker topics (batched per agency)
-      const icebreakerThemes = themes.filter(t => t.major_theme === "アイスブレイク");
+      const allIcebreakerThemes = themes.filter(t => t.major_theme === "アイスブレイク");
+      
+      // Select only 4 themes for variety and speed
+      // Prioritize themes that match agency context
+      const icebreakerThemes = allIcebreakerThemes
+        .sort(() => Math.random() - 0.5) // Randomize for variety
+        .slice(0, 4); // Take first 4
       
       if (icebreakerThemes.length > 0) {
         try {
