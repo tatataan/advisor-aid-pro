@@ -417,7 +417,13 @@ Agency Context:
 Themes to generate topics for:
 ${themesPrompt}
 
-Generate ${icebreakerThemes.length} personalized topics, one for each theme. Make them natural and relevant to this specific agency.`
+For EACH theme, generate:
+1. **Title**: Engaging, personal topic title
+2. **Background**: Context about why this matters for relationship building
+3. **Recommended Actions (推薦実施事項)**: 2 bullet points (each starting with "・") on how to use this topic effectively
+4. **Reference Information (参考情報)**: 2 bullet points (each starting with "・") of conversation starters or cultural context
+5. **Manager Script**: 3-4 casual, relationship-building bullet points (each starting with "・")
+6. **Recruiter Script**: 3-4 friendly, approachable bullet points (each starting with "・")`
                 }
               ],
               tools: [{
@@ -436,9 +442,12 @@ Generate ${icebreakerThemes.length} personalized topics, one for each theme. Mak
                             theme_number: { type: "integer", description: "Theme number (1-indexed)" },
                             title: { type: "string", description: "Short, engaging topic title" },
                             background: { type: "string", description: "Why this topic is relevant for this agency" },
-                            proposed_action: { type: "string", description: "Specific conversation starter" }
+                            recommended_actions: { type: "string", description: "How to use this topic (bullet points)" },
+                            reference_info: { type: "string", description: "Conversation starters or context (bullet points)" },
+                            manager_script: { type: "string", description: "Casual questions for manager (bullet points)" },
+                            recruiter_script: { type: "string", description: "Friendly questions for recruiters (bullet points)" }
                           },
-                          required: ["theme_number", "title", "background", "proposed_action"]
+                          required: ["theme_number", "title", "background", "recommended_actions", "reference_info", "manager_script", "recruiter_script"]
                         }
                       }
                     },
@@ -462,15 +471,21 @@ Generate ${icebreakerThemes.length} personalized topics, one for each theme. Mak
                 if (themeIndex >= 0 && themeIndex < icebreakerThemes.length) {
                   const iceTheme = icebreakerThemes[themeIndex];
                   
+                  // Convert reference_info bullet points to array
+                  const referenceLinks = generatedTopic.reference_info
+                    .split(/\n/)
+                    .filter((line: string) => line.trim().startsWith('・'))
+                    .map((line: string) => line.trim());
+                  
                   topicsToInsert.push({
                     agency_id: agency.id,
                     theme_ids: [iceTheme.id],
                     title: generatedTopic.title,
                     background: generatedTopic.background,
-                    manager_script: iceTheme.manager_script,
-                    recruiter_script: iceTheme.recruiter_script,
-                    proposed_action: generatedTopic.proposed_action,
-                    reference_links: [],
+                    manager_script: generatedTopic.manager_script,
+                    recruiter_script: generatedTopic.recruiter_script,
+                    recommended_actions: generatedTopic.recommended_actions,
+                    reference_links: referenceLinks,
                     status: "未着手",
                     major_theme: "アイスブレイク",
                   });
@@ -496,8 +511,8 @@ Generate ${icebreakerThemes.length} personalized topics, one for each theme. Mak
               background: iceTheme.sample_data,
               manager_script: iceTheme.manager_script,
               recruiter_script: iceTheme.recruiter_script,
-              proposed_action: `${iceTheme.detail_theme}について会話を始める`,
-              reference_links: [],
+              recommended_actions: `・${iceTheme.detail_theme}について会話を始める\n・相手の関心に合わせて話題を展開する`,
+              reference_links: [`会話のきっかけ：${iceTheme.detail_theme}`, `関連トピック集`],
               status: "未着手",
               major_theme: "アイスブレイク",
             });
