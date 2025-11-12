@@ -93,7 +93,7 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
           <p className="text-sm text-muted-foreground">代理店のパフォーマンス</p>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid gap-6 md:grid-cols-3">
             <div>
               <h4 className="text-sm font-medium mb-3 text-foreground">新契約ANP達成率（目標比%）</h4>
               <ResponsiveContainer width="100%" height={200}>
@@ -149,6 +149,27 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
                 </LineChart>
               </ResponsiveContainer>
             </div>
+
+            <div>
+              <h4 className="text-sm font-medium mb-3 text-foreground">継続率推移</h4>
+              <ResponsiveContainer width="100%" height={200}>
+                <LineChart data={mockKPIData.retentionRateTrend}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" fontSize={12} />
+                  <YAxis fontSize={12} domain={[85, 100]} />
+                  <Tooltip />
+                  <Line
+                    type="monotone"
+                    dataKey="value"
+                    stroke="hsl(var(--chart-5))"
+                    strokeWidth={2}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+              <p className="text-center text-2xl font-bold text-foreground mt-2">
+                {mockKPIData.retentionRate}%
+              </p>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -203,13 +224,6 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
               <p className="text-center text-2xl font-bold text-foreground mt-2">
                 {mockKPIData.trainingParticipation[0].value}%
               </p>
-            </div>
-          </div>
-
-          <div className="p-4 bg-muted/50 rounded-lg">
-            <div className="flex items-center justify-between">
-              <span className="font-medium text-foreground">定着・継続率</span>
-              <span className="text-2xl font-bold text-foreground">{mockKPIData.retentionRate}%</span>
             </div>
           </div>
         </CardContent>
