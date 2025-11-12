@@ -60,7 +60,7 @@ const AgencyDetail = () => {
 
         <Tabs defaultValue="topics" className="space-y-6">
           <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="topics">会話トピック</TabsTrigger>
+            <TabsTrigger value="topics">代理店サポートテーマ</TabsTrigger>
             <TabsTrigger value="info">代理店情報</TabsTrigger>
             <TabsTrigger value="summary">代理店サマリ</TabsTrigger>
           </TabsList>

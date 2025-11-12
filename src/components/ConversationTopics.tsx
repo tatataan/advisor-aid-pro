@@ -78,7 +78,7 @@ const ConversationTopics = ({ agencyId }: ConversationTopicsProps) => {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>会話テーマ一覧</CardTitle>
+          <CardTitle>テーマ一覧</CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">読み込み中...</p>
@@ -94,7 +94,7 @@ const ConversationTopics = ({ agencyId }: ConversationTopicsProps) => {
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2">
               <AlertCircle className="h-5 w-5" />
-              会話テーマ一覧
+              テーマ一覧
             </CardTitle>
             <Select value={sortBy} onValueChange={(value: "priority" | "category") => setSortBy(value)}>
               <SelectTrigger className="w-[180px]">

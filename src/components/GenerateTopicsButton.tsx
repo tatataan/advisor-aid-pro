@@ -68,7 +68,7 @@ export const GenerateTopicsButton = () => {
       }
     } catch (error) {
       console.error("Error generating topics:", error);
-      toast.error("会話トピックの生成に失敗しました");
+      toast.error("代理店サポートテーマの生成に失敗しました");
     } finally {
       setIsGenerating(false);
       setProgressMessage("");
@@ -90,7 +90,7 @@ export const GenerateTopicsButton = () => {
         ) : (
           <>
             <Sparkles className="h-4 w-4" />
-            会話トピックを生成
+            代理店サポートテーマを生成
           </>
         )}
       </Button>
