@@ -554,7 +554,7 @@ For EACH theme, generate:
       const batch = businessTopics.slice(i, Math.min(i + batchSize, businessTopics.length));
       
       const analysisPrompt = batch.map((topic, idx) => 
-        `Topic ${i + idx + 1}:\nTitle: ${topic.title}\nBackground: ${topic.background}\n`
+        `Topic ${i + idx + 1}:\nTitle: ${topic.title}\nBackground: ${topic.background}\nRecommended Actions: ${topic.recommended_actions}\n`
       ).join("\n---\n");
 
       try {
