@@ -19,7 +19,30 @@ import {
   Tooltip,
   ResponsiveContainer,
   Legend,
+  TooltipProps,
 } from "recharts";
+
+// Custom Tooltip Component for showing 達成率
+const CustomAchievementTooltip = ({ active, payload }: TooltipProps<number, string>) => {
+  if (active && payload && payload.length > 0) {
+    const data = payload[0].payload as any;
+    return (
+      <div className="bg-background border border-border rounded-lg p-3 shadow-lg">
+        <p className="font-medium text-foreground mb-1">{data.month}</p>
+        <p className="text-sm text-muted-foreground">
+          計画: {typeof data.planned === 'number' ? data.planned.toLocaleString() : data.planned}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          実績: {typeof data.actual === 'number' ? data.actual.toLocaleString() : data.actual}
+        </p>
+        <p className="text-sm font-bold text-primary mt-1">
+          達成率: {data.achievementRate}%
+        </p>
+      </div>
+    );
+  }
+  return null;
+};
 
 interface AgencySummaryProps {
   agencyId: string;
@@ -168,74 +191,58 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
         <CardContent className="space-y-6">
           <div className="grid gap-6 md:grid-cols-3">
             <div>
-              <h4 className="text-sm font-medium mb-3 text-foreground">新契約ANP達成率（目標比%）</h4>
+              <h4 className="text-sm font-medium mb-3 text-foreground">新契約ANP（計画 vs 実績）</h4>
               <ResponsiveContainer width="100%" height={200}>
-                <LineChart data={mockKPIData.achievementRateANP}>
+                <BarChart data={mockKPIData.achievementRateANP}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="month" fontSize={12} />
-                  <YAxis fontSize={12} domain={[80, 120]} />
-                  <Tooltip />
+                  <YAxis fontSize={12} />
+                  <Tooltip content={<CustomAchievementTooltip />} />
                   <Legend />
-                  <Line
-                    type="monotone"
-                    dataKey="monthly"
-                    stroke="hsl(var(--chart-1))"
-                    strokeWidth={2}
-                    name="月別"
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="cumulative"
-                    stroke="hsl(var(--chart-2))"
-                    strokeWidth={2}
-                    strokeDasharray="5 5"
-                    name="年間累計"
-                  />
-                </LineChart>
+                  <Bar dataKey="planned" fill="hsl(var(--muted))" name="計画" />
+                  <Bar dataKey="actual" fill="hsl(var(--chart-1))" name="実績" />
+                </BarChart>
               </ResponsiveContainer>
             </div>
 
             <div>
-              <h4 className="text-sm font-medium mb-3 text-foreground">新規契約件数達成率（目標比%）</h4>
+              <h4 className="text-sm font-medium mb-3 text-foreground">新規契約件数（計画 vs 実績）</h4>
               <ResponsiveContainer width="100%" height={200}>
-                <LineChart data={mockKPIData.achievementRateContracts}>
+                <BarChart data={mockKPIData.achievementRateContracts}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="month" fontSize={12} />
-                  <YAxis fontSize={12} domain={[80, 120]} />
-                  <Tooltip />
+                  <YAxis fontSize={12} />
+                  <Tooltip content={<CustomAchievementTooltip />} />
                   <Legend />
-                  <Line
-                    type="monotone"
-                    dataKey="monthly"
-                    stroke="hsl(var(--chart-3))"
-                    strokeWidth={2}
-                    name="月別"
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="cumulative"
-                    stroke="hsl(var(--chart-4))"
-                    strokeWidth={2}
-                    strokeDasharray="5 5"
-                    name="年間累計"
-                  />
-                </LineChart>
+                  <Bar dataKey="planned" fill="hsl(var(--muted))" name="計画" />
+                  <Bar dataKey="actual" fill="hsl(var(--chart-3))" name="実績" />
+                </BarChart>
               </ResponsiveContainer>
             </div>
 
             <div>
-              <h4 className="text-sm font-medium mb-3 text-foreground">継続率推移</h4>
+              <h4 className="text-sm font-medium mb-3 text-foreground">継続率推移（目標 vs 実績）</h4>
               <ResponsiveContainer width="100%" height={200}>
                 <LineChart data={mockKPIData.retentionRateTrend}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="month" fontSize={12} />
                   <YAxis fontSize={12} domain={[85, 100]} />
-                  <Tooltip />
+                  <Tooltip content={<CustomAchievementTooltip />} />
+                  <Legend />
+                  <Line
+                    type="monotone"
+                    dataKey="planned"
+                    stroke="hsl(var(--muted-foreground))"
+                    strokeWidth={2}
+                    strokeDasharray="5 5"
+                    name="目標"
+                  />
                   <Line
                     type="monotone"
                     dataKey="actual"
                     stroke="hsl(var(--chart-5))"
                     strokeWidth={2}
+                    name="実績"
                   />
                 </LineChart>
               </ResponsiveContainer>
