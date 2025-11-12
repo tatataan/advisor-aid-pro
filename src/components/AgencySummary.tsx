@@ -335,24 +335,50 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
             </div>
 
             <div>
-              <h4 className="text-sm font-medium mb-3 text-foreground">提案実行支援件数</h4>
+              <h4 className="text-sm font-medium mb-3 text-foreground">提案実行支援件数（計画 vs 実績）</h4>
               <ResponsiveContainer width="100%" height={200}>
                 <BarChart data={mockKPIData.proposalSupport}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="month" fontSize={12} />
                   <YAxis fontSize={12} />
-                  <Tooltip />
-                  <Bar dataKey="actual" fill="hsl(var(--chart-1))" />
+                  <Tooltip content={<CustomAchievementTooltip />} />
+                  <Legend />
+                  <Bar dataKey="planned" fill="hsl(var(--muted))" name="計画" />
+                  <Bar dataKey="actual" fill="hsl(var(--chart-1))" name="実績" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </div>
 
-          <div className="p-4 bg-muted/50 rounded-lg">
-            <div className="flex items-center justify-between">
-              <span className="font-medium text-foreground">本部施策の浸透率（直近）</span>
-              <span className="text-2xl font-bold text-foreground">{mockKPIData.policyAdoptionRate[mockKPIData.policyAdoptionRate.length - 1]?.actual}%</span>
-            </div>
+          <div>
+            <h4 className="text-sm font-medium mb-3 text-foreground">本部施策の浸透率（月次推移）</h4>
+            <ResponsiveContainer width="100%" height={200}>
+              <LineChart data={mockKPIData.policyAdoptionRate}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="month" fontSize={12} />
+                <YAxis fontSize={12} domain={[0, 100]} />
+                <Tooltip content={<CustomAchievementTooltip />} />
+                <Legend />
+                <Line
+                  type="monotone"
+                  dataKey="target"
+                  stroke="hsl(var(--muted-foreground))"
+                  strokeWidth={2}
+                  strokeDasharray="5 5"
+                  name="目標"
+                />
+                <Line
+                  type="monotone"
+                  dataKey="actual"
+                  stroke="hsl(var(--chart-5))"
+                  strokeWidth={2}
+                  name="実績"
+                />
+              </LineChart>
+            </ResponsiveContainer>
+            <p className="text-center text-2xl font-bold text-foreground mt-2">
+              {mockKPIData.policyAdoptionRate[mockKPIData.policyAdoptionRate.length - 1]?.actual}%
+            </p>
           </div>
         </CardContent>
       </Card>
