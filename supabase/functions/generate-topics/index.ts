@@ -94,25 +94,154 @@ serve(async (req) => {
             );
 
             if (hearingForDetail.length > 0) {
-              // Create 1 topic per detail_theme WITH hearing
               const hearingContent = hearingForDetail.map(h => h.content).join('\n\n');
-              
-              topicsToInsert.push({
-                agency_id: agency.id,
-                theme_ids: [detailTheme.id],
-                title: `${detailTheme.detail_theme}の現状確認`,
-                background: hearingContent,
-                manager_script: detailTheme.manager_script,
-                recruiter_script: detailTheme.recruiter_script,
-                proposed_action: `${detailTheme.detail_theme}について詳細なヒアリングを実施`,
-                reference_links: [],
-                status: "未着手",
-                major_theme: majorTheme,
+              detailThemesWithHearing.push({
+                detailTheme,
+                hearingContent,
+                majorTheme,
               });
-
-              detailThemesWithHearing.push(detailTheme);
             } else {
               detailThemesWithoutHearing.push(detailTheme);
+            }
+          }
+
+          // Generate AI-powered topics for detail themes WITH hearing
+          if (detailThemesWithHearing.length > 0) {
+            try {
+              const hearingTopicsPrompt = detailThemesWithHearing.map((item, idx) =>
+                `${idx + 1}. Detail Theme: ${item.detailTheme.detail_theme}
+   Major Theme: ${item.majorTheme}
+   Middle Theme: ${middleTheme}
+   Hearing Content:
+${item.hearingContent}
+   Theme ID: ${item.detailTheme.id}`
+              ).join("\n\n---\n\n");
+
+              const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+                method: "POST",
+                headers: {
+                  "Authorization": `Bearer ${Deno.env.get("LOVABLE_API_KEY")}`,
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                  model: "google/gemini-2.5-flash",
+                  messages: [
+                    {
+                      role: "system",
+                      content: "You are an expert business consultant specializing in analyzing agency operations and providing actionable recommendations. Generate comprehensive, realistic content that salespeople can use."
+                    },
+                    {
+                      role: "user",
+                      content: `Analyze hearing history and create business topics for ${agency.name} (Manager: ${agency.manager_name}).
+
+Generate ${detailThemesWithHearing.length} comprehensive topics based on the hearing history below:
+
+${hearingTopicsPrompt}
+
+For EACH topic, provide:
+1. **Title**: Actionable title (max 30 characters)
+2. **Background (背景)**: Start with "ヒアリング履歴より、[specific issue interpretation]。" Then explain:
+   - What issue can be interpreted (2-3 sentences)
+   - Consequences if not addressed (1-2 sentences)
+   - Possible root causes (1-2 sentences)
+   - Direction for resolution (1-2 sentences)
+3. **Recommended Actions (推薦実施事項)**: At least 2 bullet points (each starting with "・") on specific actions for the salesperson
+4. **Reference Information (参考情報)**: At least 2 bullet points (each starting with "・") of useful data, benchmarks, or best practices
+5. **Manager Script (経営者向けトークスクリプト)**: 3-5 realistic bullet points (each starting with "・") for talking with the manager
+6. **Recruiter Script (募集人向けトークスクリプト)**: 3-5 realistic bullet points (each starting with "・") for talking with recruiters`
+                    }
+                  ],
+                  tools: [{
+                    type: "function",
+                    function: {
+                      name: "generate_hearing_topics",
+                      description: "Generate business topics with comprehensive analysis",
+                      parameters: {
+                        type: "object",
+                        properties: {
+                          topics: {
+                            type: "array",
+                            items: {
+                              type: "object",
+                              properties: {
+                                topic_number: { type: "integer", description: "Topic number (1-indexed)" },
+                                title: { type: "string" },
+                                background: { type: "string" },
+                                recommended_actions: { type: "string" },
+                                reference_info: { type: "string" },
+                                manager_script: { type: "string" },
+                                recruiter_script: { type: "string" }
+                              },
+                              required: ["topic_number", "title", "background", "recommended_actions", "reference_info", "manager_script", "recruiter_script"]
+                            }
+                          }
+                        },
+                        required: ["topics"]
+                      }
+                    }
+                  }],
+                  tool_choice: { type: "function", function: { name: "generate_hearing_topics" } }
+                }),
+              });
+
+              if (aiResponse.ok) {
+                const aiData = await aiResponse.json();
+                const toolCall = aiData.choices[0]?.message?.tool_calls?.[0];
+                
+                if (toolCall && toolCall.function?.arguments) {
+                  const args = JSON.parse(toolCall.function.arguments);
+                  
+                  for (const generatedTopic of args.topics) {
+                    const themeIndex = generatedTopic.topic_number - 1;
+                    if (themeIndex >= 0 && themeIndex < detailThemesWithHearing.length) {
+                      const item = detailThemesWithHearing[themeIndex];
+                      
+                      // Convert reference_info bullet points to array
+                      const referenceLinks = generatedTopic.reference_info
+                        .split(/\n/)
+                        .filter((line: string) => line.trim().startsWith('・'))
+                        .map((line: string) => line.trim());
+                      
+                      topicsToInsert.push({
+                        agency_id: agency.id,
+                        theme_ids: [item.detailTheme.id],
+                        title: generatedTopic.title,
+                        background: generatedTopic.background,
+                        manager_script: generatedTopic.manager_script,
+                        recruiter_script: generatedTopic.recruiter_script,
+                        recommended_actions: generatedTopic.recommended_actions,
+                        reference_links: referenceLinks,
+                        status: "未着手",
+                        major_theme: item.majorTheme,
+                      });
+                    }
+                  }
+
+                  console.log(`Generated ${args.topics.length} AI-powered topics with hearing for ${agency.name}`);
+                } else {
+                  throw new Error("No tool call in AI response");
+                }
+              } else {
+                throw new Error(`AI request failed: ${aiResponse.status}`);
+              }
+            } catch (error) {
+              console.error(`Error generating AI topics with hearing for ${agency.name}: ${error}`);
+              
+              // Fallback to template-based generation
+              for (const item of detailThemesWithHearing) {
+                topicsToInsert.push({
+                  agency_id: agency.id,
+                  theme_ids: [item.detailTheme.id],
+                  title: `${item.detailTheme.detail_theme}の現状確認`,
+                  background: `ヒアリング履歴より、${item.detailTheme.detail_theme}に関する情報が確認されました。\n\n${item.hearingContent}`,
+                  manager_script: item.detailTheme.manager_script,
+                  recruiter_script: item.detailTheme.recruiter_script,
+                  recommended_actions: `・${item.detailTheme.detail_theme}について詳細なフォローアップを実施\n・現状の課題を明確化し、改善策を提案`,
+                  reference_links: [],
+                  status: "未着手",
+                  major_theme: item.majorTheme,
+                });
+              }
             }
           }
 
