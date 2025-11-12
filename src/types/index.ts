@@ -39,8 +39,8 @@ export interface Agency {
 }
 
 export interface Alert {
-  category: "事業承継" | "人材育成" | "コンプライアンス";
-  status: "未着手" | "進行中" | "対応済み";
+  category: string; // MajorTheme value
+  status: "未着手" | "進行中" | "対応済み" | "要対応" | "経過観察" | "良好" | "ヒアリング前";
 }
 
 // テーママスター（データベース定義）

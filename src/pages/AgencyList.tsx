@@ -16,12 +16,18 @@ const AgencyList = () => {
 
   const getAlertBadgeVariant = (status: string) => {
     switch (status) {
+      case "要対応":
+        return "destructive";
+      case "経過観察":
+        return "default";
+      case "良好":
+        return "secondary";
       case "未着手":
         return "destructive";
       case "進行中":
         return "default";
       default:
-        return "secondary";
+        return "outline";
     }
   };
 

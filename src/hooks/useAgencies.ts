@@ -1,10 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Agency } from "@/types";
+import { useAgencyAlerts } from "./useAgencyAlerts";
 
 export const useAgencies = () => {
+  const { data: alertsMap } = useAgencyAlerts();
+
   return useQuery({
-    queryKey: ["agencies"],
+    queryKey: ["agencies", alertsMap],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("agencies")
@@ -18,7 +21,7 @@ export const useAgencies = () => {
         name: agency.name,
         managerName: agency.manager_name,
         avatarUrl: agency.avatar_url,
-        alerts: [], // Will be populated from other sources
+        alerts: alertsMap?.get(agency.id) || [],
         staffCount: agency.staff_count,
         averageAge: agency.average_age,
         averageTenure: agency.average_tenure,
@@ -35,6 +38,7 @@ export const useAgencies = () => {
 
       return agencies;
     },
+    enabled: alertsMap !== undefined,
   });
 };
 
