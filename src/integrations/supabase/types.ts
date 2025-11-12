@@ -110,7 +110,7 @@ export type Database = {
           manager_script: string
           notes: string | null
           priority: string
-          proposed_action: string
+          recommended_actions: string
           recruiter_script: string | null
           reference_links: Json
           status: string
@@ -126,7 +126,7 @@ export type Database = {
           manager_script: string
           notes?: string | null
           priority?: string
-          proposed_action: string
+          recommended_actions: string
           recruiter_script?: string | null
           reference_links?: Json
           status?: string
@@ -142,7 +142,7 @@ export type Database = {
           manager_script?: string
           notes?: string | null
           priority?: string
-          proposed_action?: string
+          recommended_actions?: string
           recruiter_script?: string | null
           reference_links?: Json
           status?: string
@@ -158,6 +158,7 @@ export type Database = {
           content: string
           created_at: string
           date: string
+          detail_theme: string | null
           id: string
           major_theme: string
           middle_theme: string
@@ -169,6 +170,7 @@ export type Database = {
           content: string
           created_at?: string
           date: string
+          detail_theme?: string | null
           id?: string
           major_theme: string
           middle_theme: string
@@ -180,6 +182,7 @@ export type Database = {
           content?: string
           created_at?: string
           date?: string
+          detail_theme?: string | null
           id?: string
           major_theme?: string
           middle_theme?: string

@@ -39,7 +39,7 @@ export const useConversationTopics = (agencyId: string) => {
             background: topic.background,
             managerScript: topic.manager_script,
             recruiterScript: topic.recruiter_script || undefined,
-            proposedAction: topic.proposed_action,
+            recommendedActions: topic.recommended_actions,
             referenceLinks: topic.reference_links || [],
             priority: topic.priority,
             status: topic.status,

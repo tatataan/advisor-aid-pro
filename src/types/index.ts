@@ -69,7 +69,7 @@ export interface ConversationTopic {
   background: string;
   managerScript: string;
   recruiterScript?: string;
-  proposedAction: string;
+  recommendedActions: string;
   referenceLinks: string[];
   
   priority: Priority;

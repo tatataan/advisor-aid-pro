@@ -146,10 +146,10 @@ const TopicDetailModal = ({ topic, onClose }: TopicDetailModalProps) => {
           </div>
 
           <div>
-            <h3 className="font-semibold mb-2 text-foreground">提案アクション</h3>
+            <h3 className="font-semibold mb-2 text-foreground">推薦実施事項</h3>
             <div className="bg-muted/50 p-4 rounded-lg">
               <p className="text-sm leading-relaxed whitespace-pre-wrap">
-                {topic.proposedAction}
+                {topic.recommendedActions}
               </p>
             </div>
           </div>
