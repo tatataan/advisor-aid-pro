@@ -81,6 +81,157 @@ serve(async (req) => {
             // Collect all AI call promises for parallel execution
             const aiCallPromises: Promise<void>[] = [];
 
+            // Start ice-breaking generation immediately (runs in parallel with business topics)
+            const icebreakerPromise = (async () => {
+              const allIcebreakerThemes = themes.filter(t => t.major_theme === "アイスブレイク");
+              
+              // Select only 4 themes for variety and speed
+              const icebreakerThemes = allIcebreakerThemes
+                .sort(() => Math.random() - 0.5)
+                .slice(0, 4);
+              
+              if (icebreakerThemes.length > 0) {
+                try {
+                  const agencyContext = {
+                    manager_name: agency.manager_name,
+                    hobbies: agency.hobbies || [],
+                    family_structure: agency.family_structure || "",
+                    local_topics: agency.local_topics || [],
+                    business_type: agency.business_type || "",
+                  };
+
+                  const themesPrompt = icebreakerThemes.map((theme, idx) => 
+                    `${idx + 1}. Theme: ${theme.detail_theme}\n   Sample: ${theme.sample_data}\n   Theme ID: ${theme.id}`
+                  ).join("\n\n");
+
+                  const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+                    method: "POST",
+                    headers: {
+                      "Authorization": `Bearer ${Deno.env.get("LOVABLE_API_KEY")}`,
+                      "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                      model: "google/gemini-2.5-flash",
+                      messages: [
+                        {
+                          role: "system",
+                          content: "You are an expert at creating personalized ice-breaking conversation topics for business relationships. Generate natural, engaging content that relates to the specific agency context. Create ONE topic for EACH theme provided."
+                        },
+                        {
+                          role: "user",
+                          content: `Create personalized ice-breaking topics for all ${icebreakerThemes.length} themes below.
+
+Agency Context:
+- Manager: ${agencyContext.manager_name}
+- Business Type: ${agencyContext.business_type}
+- Hobbies: ${agencyContext.hobbies.join(", ") || "不明"}
+- Family: ${agencyContext.family_structure || "不明"}
+- Local Topics: ${agencyContext.local_topics.join(", ") || "不明"}
+
+Themes to generate topics for:
+${themesPrompt}
+
+For EACH theme, generate:
+1. **Title**: Engaging, personal topic title
+2. **Background**: Context about why this matters for relationship building
+3. **Recommended Actions (推薦実施事項)**: 2 bullet points (each starting with "・") on how to use this topic effectively
+4. **Reference Information (参考情報)**: 2 bullet points (each starting with "・") of conversation starters or cultural context
+5. **Manager Script**: 3-4 casual, relationship-building bullet points (each starting with "・")
+6. **Recruiter Script**: 3-4 friendly, approachable bullet points (each starting with "・")`
+                        }
+                      ],
+                      tools: [{
+                        type: "function",
+                        function: {
+                          name: "generate_icebreakers",
+                          description: "Generate multiple personalized ice-breaking topics",
+                          parameters: {
+                            type: "object",
+                            properties: {
+                              topics: {
+                                type: "array",
+                                items: {
+                                  type: "object",
+                                  properties: {
+                                    theme_number: { type: "integer", description: "Theme number (1-indexed)" },
+                                    title: { type: "string", description: "Short, engaging topic title" },
+                                    background: { type: "string", description: "Why this topic is relevant for this agency" },
+                                    recommended_actions: { type: "string", description: "How to use this topic (bullet points)" },
+                                    reference_info: { type: "string", description: "Conversation starters or context (bullet points)" },
+                                    manager_script: { type: "string", description: "Casual questions for manager (bullet points)" },
+                                    recruiter_script: { type: "string", description: "Friendly questions for recruiters (bullet points)" }
+                                  },
+                                  required: ["theme_number", "title", "background", "recommended_actions", "reference_info", "manager_script", "recruiter_script"]
+                                }
+                              }
+                            },
+                            required: ["topics"]
+                          }
+                        }
+                      }],
+                      tool_choice: { type: "function", function: { name: "generate_icebreakers" } }
+                    }),
+                  });
+
+                  if (aiResponse.ok) {
+                    const aiData = await aiResponse.json();
+                    const toolCall = aiData.choices[0]?.message?.tool_calls?.[0];
+                    
+                    if (toolCall && toolCall.function?.arguments) {
+                      const args = JSON.parse(toolCall.function.arguments);
+                      
+                      for (const generatedTopic of args.topics) {
+                        const themeIndex = generatedTopic.theme_number - 1;
+                        if (themeIndex >= 0 && themeIndex < icebreakerThemes.length) {
+                          const iceTheme = icebreakerThemes[themeIndex];
+                          
+                          const referenceLinks = generatedTopic.reference_info
+                            .split(/\n/)
+                            .filter((line: string) => line.trim().startsWith('・'))
+                            .map((line: string) => line.trim());
+                          
+                          topicsToInsert.push({
+                            agency_id: agency.id,
+                            theme_ids: [iceTheme.id],
+                            title: generatedTopic.title,
+                            background: generatedTopic.background,
+                            manager_script: generatedTopic.manager_script,
+                            recruiter_script: generatedTopic.recruiter_script,
+                            recommended_actions: generatedTopic.recommended_actions,
+                            reference_links: referenceLinks,
+                            status: "未着手",
+                            major_theme: "アイスブレイク",
+                          });
+                        }
+                      }
+
+                      console.log(`Generated ${args.topics.length} ice-breaking topics for ${agency.name}`);
+                    }
+                  }
+                } catch (error) {
+                  console.error(`Error generating ice-breaking topics for ${agency.name}: ${error}`);
+                  
+                  // Fallback to template-based generation
+                  for (const iceTheme of icebreakerThemes) {
+                    topicsToInsert.push({
+                      agency_id: agency.id,
+                      theme_ids: [iceTheme.id],
+                      title: `${iceTheme.detail_theme}について`,
+                      background: iceTheme.sample_data,
+                      manager_script: iceTheme.manager_script,
+                      recruiter_script: iceTheme.recruiter_script,
+                      recommended_actions: `・${iceTheme.detail_theme}について会話を始める\n・相手の関心に合わせて話題を展開する`,
+                      reference_links: [`会話のきっかけ:${iceTheme.detail_theme}`, `関連トピック集`],
+                      status: "未着手",
+                      major_theme: "アイスブレイク",
+                    });
+                  }
+                }
+              }
+            })();
+
+            aiCallPromises.push(icebreakerPromise);
+
             // Generate topics with granular detail-theme level
             for (const [majorTheme, middleThemes] of Object.entries(themesByMajorAndMiddle)) {
               for (const [middleTheme, detailThemes] of Object.entries(middleThemes)) {
@@ -376,165 +527,10 @@ Generate an exploration-focused topic that encourages investigation:
               }
             }
 
-            // Execute all AI calls in parallel for this agency
-            sendProgress(`${agency.name}のトピックを並列生成中...`);
+            // Execute all AI calls in parallel for this agency (business + ice-breaking)
+            sendProgress(`${agency.name}の全トピックを並列生成中...`);
             await Promise.all(aiCallPromises);
-            sendProgress(`${agency.name}のビジネストピック生成完了`);
-
-            // Generate AI-powered icebreaker topics (batched per agency)
-            const allIcebreakerThemes = themes.filter(t => t.major_theme === "アイスブレイク");
-            
-            // Select only 4 themes for variety and speed
-            // Prioritize themes that match agency context
-            const icebreakerThemes = allIcebreakerThemes
-              .sort(() => Math.random() - 0.5) // Randomize for variety
-              .slice(0, 4); // Take first 4
-            
-            if (icebreakerThemes.length > 0) {
-              try {
-                // Prepare agency context for AI personalization
-                const agencyContext = {
-                  manager_name: agency.manager_name,
-                  hobbies: agency.hobbies || [],
-                  family_structure: agency.family_structure || "",
-                  local_topics: agency.local_topics || [],
-                  business_type: agency.business_type || "",
-                };
-
-                // Prepare all themes for batched generation
-                const themesPrompt = icebreakerThemes.map((theme, idx) => 
-                  `${idx + 1}. Theme: ${theme.detail_theme}\n   Sample: ${theme.sample_data}\n   Theme ID: ${theme.id}`
-                ).join("\n\n");
-
-                const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-                  method: "POST",
-                  headers: {
-                    "Authorization": `Bearer ${Deno.env.get("LOVABLE_API_KEY")}`,
-                    "Content-Type": "application/json",
-                  },
-                  body: JSON.stringify({
-                    model: "google/gemini-2.5-flash",
-                    messages: [
-                      {
-                        role: "system",
-                        content: "You are an expert at creating personalized ice-breaking conversation topics for business relationships. Generate natural, engaging content that relates to the specific agency context. Create ONE topic for EACH theme provided."
-                      },
-                      {
-                        role: "user",
-                        content: `Create personalized ice-breaking topics for all ${icebreakerThemes.length} themes below.
-
-Agency Context:
-- Manager: ${agencyContext.manager_name}
-- Business Type: ${agencyContext.business_type}
-- Hobbies: ${agencyContext.hobbies.join(", ") || "不明"}
-- Family: ${agencyContext.family_structure || "不明"}
-- Local Topics: ${agencyContext.local_topics.join(", ") || "不明"}
-
-Themes to generate topics for:
-${themesPrompt}
-
-For EACH theme, generate:
-1. **Title**: Engaging, personal topic title
-2. **Background**: Context about why this matters for relationship building
-3. **Recommended Actions (推薦実施事項)**: 2 bullet points (each starting with "・") on how to use this topic effectively
-4. **Reference Information (参考情報)**: 2 bullet points (each starting with "・") of conversation starters or cultural context
-5. **Manager Script**: 3-4 casual, relationship-building bullet points (each starting with "・")
-6. **Recruiter Script**: 3-4 friendly, approachable bullet points (each starting with "・")`
-                      }
-                    ],
-                    tools: [{
-                      type: "function",
-                      function: {
-                        name: "generate_icebreakers",
-                        description: "Generate multiple personalized ice-breaking topics",
-                        parameters: {
-                          type: "object",
-                          properties: {
-                            topics: {
-                              type: "array",
-                              items: {
-                                type: "object",
-                                properties: {
-                                  theme_number: { type: "integer", description: "Theme number (1-indexed)" },
-                                  title: { type: "string", description: "Short, engaging topic title" },
-                                  background: { type: "string", description: "Why this topic is relevant for this agency" },
-                                  recommended_actions: { type: "string", description: "How to use this topic (bullet points)" },
-                                  reference_info: { type: "string", description: "Conversation starters or context (bullet points)" },
-                                  manager_script: { type: "string", description: "Casual questions for manager (bullet points)" },
-                                  recruiter_script: { type: "string", description: "Friendly questions for recruiters (bullet points)" }
-                                },
-                                required: ["theme_number", "title", "background", "recommended_actions", "reference_info", "manager_script", "recruiter_script"]
-                              }
-                            }
-                          },
-                          required: ["topics"]
-                        }
-                      }
-                    }],
-                    tool_choice: { type: "function", function: { name: "generate_icebreakers" } }
-                  }),
-                });
-
-                if (aiResponse.ok) {
-                  const aiData = await aiResponse.json();
-                  const toolCall = aiData.choices[0]?.message?.tool_calls?.[0];
-                  
-                  if (toolCall && toolCall.function?.arguments) {
-                    const args = JSON.parse(toolCall.function.arguments);
-                    
-                    for (const generatedTopic of args.topics) {
-                      const themeIndex = generatedTopic.theme_number - 1;
-                      if (themeIndex >= 0 && themeIndex < icebreakerThemes.length) {
-                        const iceTheme = icebreakerThemes[themeIndex];
-                        
-                        // Convert reference_info bullet points to array
-                        const referenceLinks = generatedTopic.reference_info
-                          .split(/\n/)
-                          .filter((line: string) => line.trim().startsWith('・'))
-                          .map((line: string) => line.trim());
-                        
-                        topicsToInsert.push({
-                          agency_id: agency.id,
-                          theme_ids: [iceTheme.id],
-                          title: generatedTopic.title,
-                          background: generatedTopic.background,
-                          manager_script: generatedTopic.manager_script,
-                          recruiter_script: generatedTopic.recruiter_script,
-                          recommended_actions: generatedTopic.recommended_actions,
-                          reference_links: referenceLinks,
-                          status: "未着手",
-                          major_theme: "アイスブレイク",
-                        });
-                      }
-                    }
-
-                    console.log(`Generated ${args.topics.length} ice-breaking topics for ${agency.name}`);
-                  } else {
-                    throw new Error("No tool call in AI response");
-                  }
-                } else {
-                  throw new Error(`AI request failed: ${aiResponse.status}`);
-                }
-              } catch (error) {
-                console.error(`Error generating batched ice-breaking topics for ${agency.name}: ${error}`);
-                
-                // Fallback to template-based generation for all themes
-                for (const iceTheme of icebreakerThemes) {
-                  topicsToInsert.push({
-                    agency_id: agency.id,
-                    theme_ids: [iceTheme.id],
-                    title: `${iceTheme.detail_theme}について`,
-                    background: iceTheme.sample_data,
-                    manager_script: iceTheme.manager_script,
-                    recruiter_script: iceTheme.recruiter_script,
-                    recommended_actions: `・${iceTheme.detail_theme}について会話を始める\n・相手の関心に合わせて話題を展開する`,
-                    reference_links: [`会話のきっかけ:${iceTheme.detail_theme}`, `関連トピック集`],
-                    status: "未着手",
-                    major_theme: "アイスブレイク",
-                  });
-                }
-              }
-            }
+            sendProgress(`${agency.name}の全トピック生成完了`);
           }
 
           sendProgress(`${topicsToInsert.length}件のトピックを生成しました。AI分析を開始しています...`);
