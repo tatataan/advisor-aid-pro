@@ -17,7 +17,6 @@ import {
 import { Label } from "@/components/ui/label";
 import { AgencyStatus } from "@/types";
 import { toast } from "@/hooks/use-toast";
-import { mockManagementStatus } from "@/data/mockData";
 
 interface StatusUpdateModalProps {
   open: boolean;
@@ -25,17 +24,11 @@ interface StatusUpdateModalProps {
 }
 
 const StatusUpdateModal = ({ open, onClose }: StatusUpdateModalProps) => {
-  const [businessPlanStatus, setBusinessPlanStatus] = useState<AgencyStatus>(
-    mockManagementStatus.businessPlan
-  );
+  const [businessPlanStatus, setBusinessPlanStatus] = useState<AgencyStatus>("good");
   const [businessPlanReason, setBusinessPlanReason] = useState("");
-  const [organizationStatus, setOrganizationStatus] = useState<AgencyStatus>(
-    mockManagementStatus.organization
-  );
+  const [organizationStatus, setOrganizationStatus] = useState<AgencyStatus>("good");
   const [organizationReason, setOrganizationReason] = useState("");
-  const [operationsStatus, setOperationsStatus] = useState<AgencyStatus>(
-    mockManagementStatus.operations
-  );
+  const [operationsStatus, setOperationsStatus] = useState<AgencyStatus>("good");
   const [operationsReason, setOperationsReason] = useState("");
 
   const handleSave = () => {

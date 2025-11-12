@@ -1,4 +1,4 @@
-import { Agency, ConversationTopic, ManagementStatus, KPIData, HearingHistory } from "@/types";
+import { Agency, ConversationTopic, KPIData, HearingHistory } from "@/types";
 
 export const mockAgencies: Agency[] = [
   {
@@ -35,12 +35,6 @@ export const mockAgencies: Agency[] = [
 
 // モックデータは使用しません（データベースから取得）
 export const mockTopics: ConversationTopic[] = [];
-
-export const mockManagementStatus: ManagementStatus = {
-  businessPlan: "critical",
-  organization: "warning",
-  operations: "good",
-};
 
 export const mockKPIData: KPIData = {
   // 成果に関する指標

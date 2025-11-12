@@ -1,8 +1,10 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { AlertCircle, CheckCircle2, AlertTriangle } from "lucide-react";
-import { mockManagementStatus, mockKPIData } from "@/data/mockData";
-import { AgencyStatus } from "@/types";
+import { AlertCircle, CheckCircle2, AlertTriangle, ChevronDown, ChevronRight } from "lucide-react";
+import { mockKPIData } from "@/data/mockData";
+import { useThemesWithHistory, MiddleThemeStatus } from "@/hooks/useThemesWithHistory";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { useState } from "react";
 import {
   BarChart,
   Bar,
@@ -24,52 +26,101 @@ interface AgencySummaryProps {
 }
 
 const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
+  const { data: themesData, isLoading } = useThemesWithHistory(agencyId);
+
   const getStatusConfig = (
-    status: AgencyStatus
+    status: MiddleThemeStatus
   ): { icon: any; label: string; color: string; variant: any } => {
     switch (status) {
-      case "critical":
+      case "要対応":
         return {
           icon: AlertCircle,
           label: "要対応",
           color: "text-destructive",
           variant: "destructive",
         };
-      case "warning":
+      case "経過観察":
         return {
           icon: AlertTriangle,
           label: "経過観察",
           color: "text-warning",
           variant: "default",
         };
-      case "good":
+      case "良好":
         return {
           icon: CheckCircle2,
           label: "良好",
           color: "text-success",
           variant: "secondary",
         };
+      case "ヒアリング前":
+        return {
+          icon: AlertCircle,
+          label: "ヒアリング前",
+          color: "text-muted-foreground",
+          variant: "outline",
+        };
     }
   };
 
-  const StatusItem = ({
-    title,
-    status,
+  const aggregateMajorThemeStatus = (middleThemes: typeof themesData[0]['middleThemes']): MiddleThemeStatus => {
+    if (middleThemes.some(mt => mt.status === "要対応")) return "要対応";
+    if (middleThemes.some(mt => mt.status === "経過観察")) return "経過観察";
+    if (middleThemes.some(mt => mt.status === "ヒアリング前")) return "ヒアリング前";
+    return "良好";
+  };
+
+  const CollapsibleMajorThemeItem = ({
+    majorTheme,
+    middleThemes,
   }: {
-    title: string;
-    status: AgencyStatus;
+    majorTheme: string;
+    middleThemes: typeof themesData[0]['middleThemes'];
   }) => {
-    const config = getStatusConfig(status);
+    const [isOpen, setIsOpen] = useState(false);
+    const aggregatedStatus = aggregateMajorThemeStatus(middleThemes);
+    const config = getStatusConfig(aggregatedStatus);
     const Icon = config.icon;
 
     return (
-      <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
-        <div className="flex items-center gap-3">
-          <Icon className={`h-5 w-5 ${config.color}`} />
-          <span className="font-medium text-foreground">{title}</span>
-        </div>
-        <Badge variant={config.variant}>{config.label}</Badge>
-      </div>
+      <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+        <CollapsibleTrigger className="w-full">
+          <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg hover:bg-muted/70 transition-colors">
+            <div className="flex items-center gap-3">
+              {isOpen ? (
+                <ChevronDown className="h-4 w-4 text-muted-foreground" />
+              ) : (
+                <ChevronRight className="h-4 w-4 text-muted-foreground" />
+              )}
+              <Icon className={`h-5 w-5 ${config.color}`} />
+              <span className="font-medium text-foreground">{majorTheme}</span>
+            </div>
+            <Badge variant={config.variant}>{config.label}</Badge>
+          </div>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <div className="ml-4 mt-2 space-y-2 border-l-2 border-border pl-4">
+            {middleThemes.map((middleTheme) => {
+              const mtConfig = getStatusConfig(middleTheme.status);
+              const MTIcon = mtConfig.icon;
+              return (
+                <div
+                  key={middleTheme.middleTheme}
+                  className="flex items-center justify-between p-3 bg-background rounded-md"
+                >
+                  <div className="flex items-center gap-2">
+                    <MTIcon className={`h-4 w-4 ${mtConfig.color}`} />
+                    <span className="text-sm text-foreground">{middleTheme.middleTheme}</span>
+                  </div>
+                  <Badge variant={mtConfig.variant} className="text-xs">
+                    {mtConfig.label}
+                  </Badge>
+                </div>
+              );
+            })}
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
     );
   };
 
@@ -80,9 +131,19 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
           <CardTitle>経営課題ステータス</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <StatusItem title="① 事業計画" status={mockManagementStatus.businessPlan} />
-          <StatusItem title="② 組織・人材" status={mockManagementStatus.organization} />
-          <StatusItem title="③ 業務・財務" status={mockManagementStatus.operations} />
+          {isLoading ? (
+            <div className="text-center py-8 text-muted-foreground">読み込み中...</div>
+          ) : themesData && themesData.length > 0 ? (
+            themesData.map((themeGroup) => (
+              <CollapsibleMajorThemeItem
+                key={themeGroup.majorTheme}
+                majorTheme={themeGroup.majorTheme}
+                middleThemes={themeGroup.middleThemes}
+              />
+            ))
+          ) : (
+            <div className="text-center py-8 text-muted-foreground">データがありません</div>
+          )}
         </CardContent>
       </Card>
 
