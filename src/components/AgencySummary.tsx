@@ -149,6 +149,16 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
         </CardContent>
       </Card>
 
+      {/* パフォーマンス指標セクションヘッダー */}
+      <Card className="bg-primary/5 border-primary/20">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-xl flex items-center gap-2">
+            📊 パフォーマンス指標
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">代理店の業績・活動・品質に関する指標</p>
+        </CardHeader>
+      </Card>
+
       {/* 成果に関する指標 */}
       <Card>
         <CardHeader>
