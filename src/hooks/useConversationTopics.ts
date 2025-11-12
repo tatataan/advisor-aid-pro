@@ -72,3 +72,21 @@ export const useToggleTopicPin = () => {
     },
   });
 };
+
+export const useUpdateTopicStatus = () => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async ({ topicId, status }: { topicId: string; status: string }) => {
+      const { error } = await supabase
+        .from("conversation_topics")
+        .update({ status })
+        .eq("id", topicId);
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["conversation-topics"] });
+    },
+  });
+};

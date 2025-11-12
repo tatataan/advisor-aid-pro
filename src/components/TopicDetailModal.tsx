@@ -13,6 +13,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MessageSquare, Users, ExternalLink, Tag, Hash } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { StatusSelect } from "./StatusSelect";
+import { useUpdateTopicStatus } from "@/hooks/useConversationTopics";
 
 interface TopicDetailModalProps {
   topic: ConversationTopic | null;
@@ -23,6 +25,7 @@ const TopicDetailModal = ({ topic, onClose }: TopicDetailModalProps) => {
   const [showReactionForm, setShowReactionForm] = useState(false);
   const [reaction, setReaction] = useState("");
   const { toast } = useToast();
+  const updateStatus = useUpdateTopicStatus();
 
   if (!topic) return null;
 
@@ -123,15 +126,37 @@ const TopicDetailModal = ({ topic, onClose }: TopicDetailModalProps) => {
               <Badge variant={getPriorityBadgeVariant(topic.priority)}>
                 優先度: {getPriorityLabel(topic.priority)}
               </Badge>
-              
-              {/* Status badge */}
-              {topic.status && (
-                <Badge variant="secondary" className="text-xs">
-                  {topic.status}
-                </Badge>
-              )}
             </div>
             <DialogTitle className="text-xl">{topic.title}</DialogTitle>
+            
+            {/* Status selector in modal */}
+            <div className="flex items-center gap-2 pt-2">
+              <span className="text-sm text-muted-foreground">ステータス:</span>
+              {topic.status && (
+                <StatusSelect
+                  value={topic.status}
+                  onChange={(newStatus) => {
+                    updateStatus.mutateAsync({
+                      topicId: topic.id,
+                      status: newStatus,
+                    }).then(() => {
+                      toast({
+                        title: "更新完了",
+                        description: "ステータスを更新しました",
+                      });
+                    }).catch((error) => {
+                      console.error("Error updating status:", error);
+                      toast({
+                        title: "エラー",
+                        description: "ステータスの更新に失敗しました",
+                        variant: "destructive",
+                      });
+                    });
+                  }}
+                  size="default"
+                />
+              )}
+            </div>
           </div>
         </DialogHeader>
 

@@ -6,10 +6,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { AlertCircle, Tag, Hash, Pin } from "lucide-react";
 import TopicDetailModal from "./TopicDetailModal";
 import { ConversationTopic } from "@/types";
-import { useConversationTopics, useToggleTopicPin } from "@/hooks/useConversationTopics";
+import { useConversationTopics, useToggleTopicPin, useUpdateTopicStatus } from "@/hooks/useConversationTopics";
 import { cn } from "@/lib/utils";
 import { TopicFilters, FilterState } from "./TopicFilters";
 import { toast } from "sonner";
+import { StatusSelect } from "./StatusSelect";
 
 interface ConversationTopicsProps {
   agencyId: string;
@@ -25,6 +26,7 @@ const ConversationTopics = ({ agencyId }: ConversationTopicsProps) => {
   });
   const { data: topics = [], isLoading } = useConversationTopics(agencyId);
   const togglePin = useToggleTopicPin();
+  const updateStatus = useUpdateTopicStatus();
 
   const availableMajorThemes = [...new Set(topics.map(t => t.majorTheme))].sort();
 
@@ -216,13 +218,6 @@ const ConversationTopics = ({ agencyId }: ConversationTopicsProps) => {
                           <Badge variant={getPriorityBadgeVariant(topic.priority)}>
                             {getPriorityLabel(topic.priority)}
                           </Badge>
-                          
-                          {/* Status badge */}
-                          {topic.status && (
-                            <Badge variant="secondary" className="text-xs">
-                              {topic.status}
-                            </Badge>
-                          )}
                         </div>
                         
                         <h4 className="font-semibold text-base leading-tight">
@@ -233,18 +228,42 @@ const ConversationTopics = ({ agencyId }: ConversationTopicsProps) => {
                         </p>
                       </div>
                       
-                      {/* Pin button */}
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className={cn(
-                          "h-8 w-8 flex-shrink-0",
-                          topic.pinned && "text-primary"
+                      {/* Action area: Status + Pin */}
+                      <div className="flex flex-col items-end gap-2 flex-shrink-0">
+                        {/* Status selector */}
+                        {topic.status && (
+                          <div onClick={(e) => e.stopPropagation()}>
+                            <StatusSelect
+                              value={topic.status}
+                              onChange={(newStatus) => {
+                                updateStatus.mutateAsync({
+                                  topicId: topic.id,
+                                  status: newStatus,
+                                }).then(() => {
+                                  toast.success("ステータスを更新しました");
+                                }).catch((error) => {
+                                  console.error("Error updating status:", error);
+                                  toast.error("ステータスの更新に失敗しました");
+                                });
+                              }}
+                              size="sm"
+                            />
+                          </div>
                         )}
-                        onClick={(e) => handleTogglePin(e, topic.id, topic.pinned || false)}
-                      >
-                        <Pin className={cn("h-4 w-4", topic.pinned && "fill-current")} />
-                      </Button>
+                        
+                        {/* Pin button */}
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className={cn(
+                            "h-8 w-8",
+                            topic.pinned && "text-primary"
+                          )}
+                          onClick={(e) => handleTogglePin(e, topic.id, topic.pinned || false)}
+                        >
+                          <Pin className={cn("h-4 w-4", topic.pinned && "fill-current")} />
+                        </Button>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
