@@ -134,13 +134,15 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
           {isLoading ? (
             <div className="text-center py-8 text-muted-foreground">読み込み中...</div>
           ) : themesData && themesData.length > 0 ? (
-            themesData.map((themeGroup) => (
-              <CollapsibleMajorThemeItem
-                key={themeGroup.majorTheme}
-                majorTheme={themeGroup.majorTheme}
-                middleThemes={themeGroup.middleThemes}
-              />
-            ))
+            themesData
+              .filter(themeGroup => themeGroup.majorTheme !== "VI. アイスブレイク・リレーション構築")
+              .map((themeGroup) => (
+                <CollapsibleMajorThemeItem
+                  key={themeGroup.majorTheme}
+                  majorTheme={themeGroup.majorTheme}
+                  middleThemes={themeGroup.middleThemes}
+                />
+              ))
           ) : (
             <div className="text-center py-8 text-muted-foreground">データがありません</div>
           )}
@@ -221,14 +223,14 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
                   <Tooltip />
                   <Line
                     type="monotone"
-                    dataKey="value"
+                    dataKey="actual"
                     stroke="hsl(var(--chart-5))"
                     strokeWidth={2}
                   />
                 </LineChart>
               </ResponsiveContainer>
               <p className="text-center text-2xl font-bold text-foreground mt-2">
-                {mockKPIData.retentionRate}%
+                {mockKPIData.retentionRateTrend[mockKPIData.retentionRateTrend.length - 1]?.actual}%
               </p>
             </div>
           </div>
@@ -253,7 +255,7 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
                   <Tooltip />
                   <Line
                     type="monotone"
-                    dataKey="value"
+                    dataKey="actual"
                     stroke="hsl(var(--chart-4))"
                     strokeWidth={2}
                   />
@@ -264,26 +266,17 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
             <div>
               <h4 className="text-sm font-medium mb-3 text-foreground">研修参加状況</h4>
               <ResponsiveContainer width="100%" height={200}>
-                <PieChart>
-                  <Pie
-                    data={mockKPIData.trainingParticipation}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={80}
-                    paddingAngle={2}
-                    dataKey="value"
-                  >
-                    {mockKPIData.trainingParticipation.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.fill} />
-                    ))}
-                  </Pie>
+                <BarChart data={mockKPIData.trainingParticipation}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" fontSize={12} />
+                  <YAxis fontSize={12} />
                   <Tooltip />
-                  <Legend />
-                </PieChart>
+                  <Bar dataKey="attended" fill="hsl(var(--chart-2))" name="参加" />
+                  <Bar dataKey="required" fill="hsl(var(--muted))" name="必須" />
+                </BarChart>
               </ResponsiveContainer>
-              <p className="text-center text-2xl font-bold text-foreground mt-2">
-                {mockKPIData.trainingParticipation[0].value}%
+              <p className="text-center text-sm text-muted-foreground mt-2">
+                平均参加率: {Math.round(mockKPIData.trainingParticipation.reduce((sum, item) => sum + item.attendanceRate, 0) / mockKPIData.trainingParticipation.length)}%
               </p>
             </div>
           </div>
@@ -321,7 +314,7 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
                   <XAxis dataKey="month" fontSize={12} />
                   <YAxis fontSize={12} />
                   <Tooltip />
-                  <Bar dataKey="value" fill="hsl(var(--chart-1))" />
+                  <Bar dataKey="actual" fill="hsl(var(--chart-1))" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -329,8 +322,8 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
 
           <div className="p-4 bg-muted/50 rounded-lg">
             <div className="flex items-center justify-between">
-              <span className="font-medium text-foreground">本部施策の浸透率</span>
-              <span className="text-2xl font-bold text-foreground">{mockKPIData.policyAdoptionRate}%</span>
+              <span className="font-medium text-foreground">本部施策の浸透率（直近）</span>
+              <span className="text-2xl font-bold text-foreground">{mockKPIData.policyAdoptionRate[mockKPIData.policyAdoptionRate.length - 1]?.actual}%</span>
             </div>
           </div>
         </CardContent>

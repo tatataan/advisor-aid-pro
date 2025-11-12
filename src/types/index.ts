@@ -86,19 +86,18 @@ export interface ManagementStatus {
 
 export interface KPIData {
   // 成果に関する指標
-  achievementRateANP: { month: string; monthly: number; cumulative: number }[]; // 新契約ANP達成率（月別・累計）
-  achievementRateContracts: { month: string; monthly: number; cumulative: number }[]; // 新規契約件数達成率（月別・累計）
+  achievementRateANP: { month: string; actual: number; planned: number; achievementRate: number }[]; // 新契約ANP（実績・計画・達成率）
+  achievementRateContracts: { month: string; actual: number; planned: number; achievementRate: number }[]; // 新規契約件数（実績・計画・達成率）
   
   // 育成・品質に関する指標
-  qualityScore: { month: string; value: number }[]; // 募集品質スコア
-  trainingParticipation: { category: string; value: number; fill: string }[]; // 研修参加状況
-  retentionRate: number; // 定着・継続率
-  retentionRateTrend: { month: string; value: number }[]; // 継続率推移
+  qualityScore: { month: string; actual: number; target: number; achievementRate: number }[]; // 募集品質スコア（実績・目標・達成率）
+  trainingParticipation: { month: string; attended: number; required: number; attendanceRate: number }[]; // 研修参加状況（月次推移）
+  retentionRateTrend: { month: string; actual: number; planned: number; achievementRate: number }[]; // 継続率推移（実績・目標・達成率）
   
   // 活動に関する指標
   visitFrequency: { month: string; planned: number; actual: number }[]; // 訪問実績
-  proposalSupport: { month: string; value: number }[]; // 提案実行支援件数
-  policyAdoptionRate: number; // 本部施策の浸透率
+  proposalSupport: { month: string; actual: number; planned: number; achievementRate: number }[]; // 提案実行支援件数（実績・計画・達成率）
+  policyAdoptionRate: { month: string; actual: number; target: number }[]; // 本部施策の浸透率（月次推移）
 }
 
 export interface HearingHistory {
