@@ -52,7 +52,6 @@ export interface ThemeMaster {
   sample_data: string;
   manager_script: string;
   recruiter_script?: string;
-  priority: Priority;
   created_at: string;
   updated_at: string;
 }

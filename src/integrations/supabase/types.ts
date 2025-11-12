@@ -99,15 +99,7 @@ export type Database = {
           theme_id?: string
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "agency_topics_theme_id_fkey"
-            columns: ["theme_id"]
-            isOneToOne: false
-            referencedRelation: "themes"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       conversation_topics: {
         Row: {
@@ -204,7 +196,6 @@ export type Database = {
           major_theme: string
           manager_script: string
           middle_theme: string
-          priority: string
           recruiter_script: string | null
           sample_data: string
           updated_at: string
@@ -216,7 +207,6 @@ export type Database = {
           major_theme: string
           manager_script: string
           middle_theme: string
-          priority: string
           recruiter_script?: string | null
           sample_data: string
           updated_at?: string
@@ -228,7 +218,6 @@ export type Database = {
           major_theme?: string
           manager_script?: string
           middle_theme?: string
-          priority?: string
           recruiter_script?: string | null
           sample_data?: string
           updated_at?: string

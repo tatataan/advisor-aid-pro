@@ -83,13 +83,13 @@ serve(async (req) => {
               topicsToInsert.push({
                 agency_id: agency.id,
                 theme_ids: [theme.id],
+                major_theme: majorTheme,
                 title: `${middleTheme}の状況確認`,
                 background: hearingSummary || `${middleTheme}について、これまでのヒアリング内容を踏まえて状況を確認させてください。`,
                 manager_script: theme.manager_script,
                 recruiter_script: theme.recruiter_script,
                 proposed_action: `・現状の課題点を整理\n・具体的な改善策を提案\n・実行支援とフォローアップ`,
                 reference_links: [],
-                priority: theme.priority,
                 status: "未着手",
               });
             }
@@ -101,13 +101,13 @@ serve(async (req) => {
             topicsToInsert.push({
               agency_id: agency.id,
               theme_ids: themeIds,
+              major_theme: majorTheme,
               title: `${middleTheme}の実態把握`,
               background: `${middleTheme}について、具体的な取り組み状況や課題をお聞かせください。\n\n【確認項目】\n${themeList.map(t => `・${t.detail_theme}`).join("\n")}`,
               manager_script: `「${middleTheme}について、現状を詳しく教えていただけますか？」\n「特に力を入れている点、課題に感じている点があればお聞かせください」`,
               recruiter_script: themeList[0].recruiter_script,
               proposed_action: `・${middleTheme}の現状を詳細ヒアリング\n・課題の優先順位付け\n・具体的な改善提案の実施`,
               reference_links: [],
-              priority: themeList[0].priority,
               status: "未着手",
             });
           }
@@ -126,13 +126,13 @@ serve(async (req) => {
           topicsToInsert.push({
             agency_id: agency.id,
             theme_ids: [theme.id],
+            major_theme: "VI. アイスブレイク",
             title: `【情報共有】${middleTheme}について`,
             background: `最近の${middleTheme}について、情報共有とディスカッションの機会を設けたいと思います。`,
             manager_script: theme.manager_script,
             recruiter_script: theme.recruiter_script,
             proposed_action: `・最新情報の共有\n・影響範囲の確認\n・必要な対応の検討`,
             reference_links: [],
-            priority: theme.priority,
             status: "未着手",
           });
         }
@@ -145,13 +145,13 @@ serve(async (req) => {
           topicsToInsert.push({
             agency_id: agency.id,
             theme_ids: [hobbyTheme.id],
+            major_theme: "VI. アイスブレイク",
             title: `【雑談】${agency.hobbies[0]}の話`,
             background: `${agency.manager_name}部長が${agency.hobbies[0]}を楽しまれているとお聞きしました。最近の状況など、お話しできればと思います。`,
             manager_script: `「${agency.hobbies[0]}、最近はいかがですか？」`,
             recruiter_script: hobbyTheme.recruiter_script,
             proposed_action: "",
             reference_links: [],
-            priority: "low",
             status: "未着手",
           });
         }
@@ -163,13 +163,13 @@ serve(async (req) => {
           topicsToInsert.push({
             agency_id: agency.id,
             theme_ids: [familyTheme.id],
+            major_theme: "VI. アイスブレイク",
             title: "【雑談】ご家族の近況",
             background: `ご家族の近況などお伺いできればと思います。`,
             manager_script: "「ご家族の皆さん、お元気ですか？」",
             recruiter_script: familyTheme.recruiter_script,
             proposed_action: "",
             reference_links: [],
-            priority: "low",
             status: "未着手",
           });
         }
@@ -181,13 +181,13 @@ serve(async (req) => {
           topicsToInsert.push({
             agency_id: agency.id,
             theme_ids: [localTheme.id],
+            major_theme: "VI. アイスブレイク",
             title: `【地域情報】${agency.local_topics[0]}`,
             background: `${agency.local_topics[0]}について、情報交換できればと思います。`,
             manager_script: `「${agency.local_topics[0]}について、何かご予定はありますか？」`,
             recruiter_script: localTheme.recruiter_script,
             proposed_action: "",
             reference_links: [],
-            priority: "low",
             status: "未着手",
           });
         }
@@ -199,31 +199,205 @@ serve(async (req) => {
         topicsToInsert.push({
           agency_id: agency.id,
           theme_ids: [seasonTheme.id],
+          major_theme: "VI. アイスブレイク",
           title: "【季節の挨拶】体調管理にお気をつけください",
           background: "季節の変わり目ですので、体調管理にはお気をつけください。",
           manager_script: "「最近、寒暖差が激しいですが、お体の調子はいかがですか？」",
           recruiter_script: seasonTheme.recruiter_script,
           proposed_action: "",
           reference_links: [],
-          priority: "low",
           status: "未着手",
         });
       }
     }
 
-    console.log(`Inserting ${topicsToInsert.length} topics...`);
+    console.log(`Generated ${topicsToInsert.length} topics. Starting AI analysis...`);
+
+    // AI-powered priority assignment
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    if (!LOVABLE_API_KEY) {
+      console.error("LOVABLE_API_KEY not configured");
+      throw new Error("AI analysis not available");
+    }
+
+    // Analyze topics with AI to get urgency and impact scores
+    interface AnalyzedTopic {
+      urgency: number;
+      impact: number;
+      index: number;
+    }
+
+    const analyzedTopics: AnalyzedTopic[] = [];
+
+    // Batch analyze topics (10 at a time for efficiency)
+    const batchSize = 10;
+    for (let i = 0; i < topicsToInsert.length; i += batchSize) {
+      const batch = topicsToInsert.slice(i, Math.min(i + batchSize, topicsToInsert.length));
+      
+      const analysisPrompt = batch.map((topic, idx) => 
+        `Topic ${i + idx + 1}:\nTitle: ${topic.title}\nBackground: ${topic.background}\n`
+      ).join("\n---\n");
+
+      try {
+        const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${LOVABLE_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: "google/gemini-2.5-flash",
+            messages: [
+              {
+                role: "system",
+                content: "You are an expert business analyst. For each topic, analyze the urgency (1-5, how soon action is needed) and impact (1-5, potential business impact). Consider factors like: risk of inaction, revenue impact, compliance issues, strategic importance."
+              },
+              {
+                role: "user",
+                content: `Analyze these ${batch.length} business topics and rate their urgency and impact:\n\n${analysisPrompt}`
+              }
+            ],
+            tools: [{
+              type: "function",
+              function: {
+                name: "analyze_topics",
+                description: "Analyze business topics for urgency and impact",
+                parameters: {
+                  type: "object",
+                  properties: {
+                    analyses: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        properties: {
+                          topic_number: { type: "integer" },
+                          urgency: { type: "integer", minimum: 1, maximum: 5 },
+                          impact: { type: "integer", minimum: 1, maximum: 5 }
+                        },
+                        required: ["topic_number", "urgency", "impact"]
+                      }
+                    }
+                  },
+                  required: ["analyses"]
+                }
+              }
+            }],
+            tool_choice: { type: "function", function: { name: "analyze_topics" } }
+          }),
+        });
+
+        if (!aiResponse.ok) {
+          console.error(`AI analysis failed for batch ${i / batchSize + 1}: ${aiResponse.status}`);
+          // Fallback to default scores
+          for (let j = 0; j < batch.length; j++) {
+            analyzedTopics.push({ urgency: 3, impact: 3, index: i + j });
+          }
+          continue;
+        }
+
+        const aiData = await aiResponse.json();
+        const toolCall = aiData.choices[0]?.message?.tool_calls?.[0];
+        
+        if (toolCall && toolCall.function?.arguments) {
+          const args = JSON.parse(toolCall.function.arguments);
+          for (const analysis of args.analyses) {
+            analyzedTopics.push({
+              urgency: analysis.urgency,
+              impact: analysis.impact,
+              index: i + analysis.topic_number - 1
+            });
+          }
+        } else {
+          // Fallback
+          for (let j = 0; j < batch.length; j++) {
+            analyzedTopics.push({ urgency: 3, impact: 3, index: i + j });
+          }
+        }
+      } catch (error) {
+        console.error(`Error analyzing batch: ${error}`);
+        // Fallback to default scores
+        for (let j = 0; j < batch.length; j++) {
+          analyzedTopics.push({ urgency: 3, impact: 3, index: i + j });
+        }
+      }
+    }
+
+    console.log("AI analysis complete. Assigning priorities...");
+
+    // Group topics by agency for per-agency priority constraints
+    const topicsByAgency: Record<string, any[]> = {};
+    for (let i = 0; i < topicsToInsert.length; i++) {
+      const topic = topicsToInsert[i];
+      const analysis = analyzedTopics[i];
+      
+      if (!topicsByAgency[topic.agency_id]) {
+        topicsByAgency[topic.agency_id] = [];
+      }
+      
+      topicsByAgency[topic.agency_id].push({
+        ...topic,
+        urgency: analysis.urgency,
+        impact: analysis.impact,
+      });
+    }
+
+    // Assign priorities per agency with constraints
+    const finalTopics: any[] = [];
+    
+    for (const [agencyId, agencyTopics] of Object.entries(topicsByAgency)) {
+      // Sort by urgency (desc), then impact (desc), then random
+      agencyTopics.sort((a, b) => {
+        if (b.urgency !== a.urgency) return b.urgency - a.urgency;
+        if (b.impact !== a.impact) return b.impact - a.impact;
+        return Math.random() - 0.5;
+      });
+
+      const priorityCounts: Record<string, { high: number, medium: number }> = {};
+
+      for (const topic of agencyTopics) {
+        const majorTheme = topic.major_theme;
+        
+        if (!priorityCounts[majorTheme]) {
+          priorityCounts[majorTheme] = { high: 0, medium: 0 };
+        }
+        
+        const counts = priorityCounts[majorTheme];
+        const totalHigh = Object.values(priorityCounts).reduce((sum, c) => sum + c.high, 0);
+        const totalMedium = Object.values(priorityCounts).reduce((sum, c) => sum + c.medium, 0);
+        
+        // Assign priority with constraints
+        if (totalHigh < 6 && counts.high < 1) {
+          topic.priority = "high";
+          counts.high++;
+        } else if (totalMedium < 12 && counts.medium < 2) {
+          topic.priority = "medium";
+          counts.medium++;
+        } else {
+          topic.priority = "low";
+        }
+
+        // Remove temporary fields
+        delete topic.urgency;
+        delete topic.impact;
+        delete topic.major_theme;
+        
+        finalTopics.push(topic);
+      }
+    }
+
+    console.log(`Inserting ${finalTopics.length} topics with AI-assigned priorities...`);
 
     // Insert all topics
     const { error: insertError } = await supabase
       .from("conversation_topics")
-      .insert(topicsToInsert);
+      .insert(finalTopics);
 
     if (insertError) throw insertError;
 
     return new Response(
       JSON.stringify({
         success: true,
-        message: `Generated ${topicsToInsert.length} conversation topics for ${agencies.length} agencies`,
+        message: `Generated ${finalTopics.length} conversation topics with AI-powered priority assignment for ${agencies.length} agencies`,
       }),
       {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
