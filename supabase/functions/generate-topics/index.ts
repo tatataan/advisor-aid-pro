@@ -124,100 +124,119 @@ serve(async (req) => {
         }
       }
 
-      // Generate icebreaker topics
+      // Generate AI-powered icebreaker topics (one per detail_theme)
       const icebreakerThemes = themes.filter(t => t.major_theme === "アイスブレイク");
       
-      // Impactful icebreakers (common for all agencies)
-      const impactfulMiddleThemes = ["法改正・制度変更", "市場トレンド", "成功事例共有"];
-      for (const middleTheme of impactfulMiddleThemes) {
-        const relevantThemes = icebreakerThemes.filter(t => t.middle_theme === middleTheme);
-        if (relevantThemes.length > 0) {
-          const theme = relevantThemes[0];
+      for (const iceTheme of icebreakerThemes) {
+        try {
+          // Prepare agency context for AI personalization
+          const agencyContext = {
+            manager_name: agency.manager_name,
+            hobbies: agency.hobbies || [],
+            family_structure: agency.family_structure || "",
+            local_topics: agency.local_topics || [],
+            business_type: agency.business_type || "",
+          };
+
+          const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Authorization": `Bearer ${Deno.env.get("LOVABLE_API_KEY")}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              model: "google/gemini-2.5-flash",
+              messages: [
+                {
+                  role: "system",
+                  content: "You are an expert at creating personalized ice-breaking conversation topics for business relationships. Generate natural, engaging content that relates to the specific agency context."
+                },
+                {
+                  role: "user",
+                  content: `Create a personalized ice-breaking topic for:
+Agency Manager: ${agencyContext.manager_name}
+Business Type: ${agencyContext.business_type}
+Hobbies: ${agencyContext.hobbies.join(", ") || "不明"}
+Family: ${agencyContext.family_structure || "不明"}
+Local Topics: ${agencyContext.local_topics.join(", ") || "不明"}
+
+Theme: ${iceTheme.detail_theme}
+Theme Sample: ${iceTheme.sample_data}
+
+Generate a natural, personalized topic that relates to this specific agency.`
+                }
+              ],
+              tools: [{
+                type: "function",
+                function: {
+                  name: "generate_icebreaker",
+                  description: "Generate personalized ice-breaking topic",
+                  parameters: {
+                    type: "object",
+                    properties: {
+                      title: { type: "string", description: "Short, engaging topic title" },
+                      background: { type: "string", description: "Why this topic is relevant for this specific agency" },
+                      proposed_action: { type: "string", description: "Specific conversation starter or question" }
+                    },
+                    required: ["title", "background", "proposed_action"]
+                  }
+                }
+              }],
+              tool_choice: { type: "function", function: { name: "generate_icebreaker" } }
+            }),
+          });
+
+          if (aiResponse.ok) {
+            const aiData = await aiResponse.json();
+            const toolCall = aiData.choices[0]?.message?.tool_calls?.[0];
+            
+            if (toolCall && toolCall.function?.arguments) {
+              const args = JSON.parse(toolCall.function.arguments);
+              
+              topicsToInsert.push({
+                agency_id: agency.id,
+                theme_ids: [iceTheme.id],
+                title: args.title,
+                background: args.background,
+                manager_script: iceTheme.manager_script,
+                recruiter_script: iceTheme.recruiter_script,
+                proposed_action: args.proposed_action,
+                reference_links: [],
+                status: "未着手",
+                major_theme: "アイスブレイク",
+              });
+            }
+          } else {
+            // Fallback to template-based generation if AI fails
+            topicsToInsert.push({
+              agency_id: agency.id,
+              theme_ids: [iceTheme.id],
+              title: `${iceTheme.detail_theme}について`,
+              background: iceTheme.sample_data,
+              manager_script: iceTheme.manager_script,
+              recruiter_script: iceTheme.recruiter_script,
+              proposed_action: `${iceTheme.detail_theme}について会話を始める`,
+              reference_links: [],
+              status: "未着手",
+              major_theme: "アイスブレイク",
+            });
+          }
+        } catch (error) {
+          console.error(`Error generating ice-breaking topic for ${iceTheme.detail_theme}: ${error}`);
+          // Fallback to template-based generation
           topicsToInsert.push({
             agency_id: agency.id,
-            theme_ids: [theme.id],
-            title: `【情報共有】${middleTheme}について`,
-            background: `最近の${middleTheme}について、情報共有とディスカッションの機会を設けたいと思います。`,
-            manager_script: theme.manager_script,
-            recruiter_script: theme.recruiter_script,
-            proposed_action: `・最新情報の共有\n・影響範囲の確認\n・必要な対応の検討`,
+            theme_ids: [iceTheme.id],
+            title: `${iceTheme.detail_theme}について`,
+            background: iceTheme.sample_data,
+            manager_script: iceTheme.manager_script,
+            recruiter_script: iceTheme.recruiter_script,
+            proposed_action: `${iceTheme.detail_theme}について会話を始める`,
             reference_links: [],
             status: "未着手",
             major_theme: "アイスブレイク",
           });
         }
-      }
-
-      // Personalized icebreakers (based on agency info)
-      if (agency.hobbies && agency.hobbies.length > 0) {
-        const hobbyTheme = icebreakerThemes.find(t => t.middle_theme === "趣味・関心事");
-        if (hobbyTheme) {
-          topicsToInsert.push({
-            agency_id: agency.id,
-            theme_ids: [hobbyTheme.id],
-            title: `【雑談】${agency.hobbies[0]}の話`,
-            background: `${agency.manager_name}部長が${agency.hobbies[0]}を楽しまれているとお聞きしました。最近の状況など、お話しできればと思います。`,
-            manager_script: `「${agency.hobbies[0]}、最近はいかがですか？」`,
-            recruiter_script: hobbyTheme.recruiter_script,
-            proposed_action: "",
-            reference_links: [],
-            status: "未着手",
-            major_theme: "アイスブレイク",
-          });
-        }
-      }
-
-      if (agency.family_structure) {
-        const familyTheme = icebreakerThemes.find(t => t.middle_theme === "家族の話題");
-        if (familyTheme) {
-          topicsToInsert.push({
-            agency_id: agency.id,
-            theme_ids: [familyTheme.id],
-            title: "【雑談】ご家族の近況",
-            background: `ご家族の近況などお伺いできればと思います。`,
-            manager_script: "「ご家族の皆さん、お元気ですか？」",
-            recruiter_script: familyTheme.recruiter_script,
-            proposed_action: "",
-            reference_links: [],
-            status: "未着手",
-            major_theme: "アイスブレイク",
-          });
-        }
-      }
-
-      if (agency.local_topics && agency.local_topics.length > 0) {
-        const localTheme = icebreakerThemes.find(t => t.middle_theme === "地域イベント情報");
-        if (localTheme) {
-          topicsToInsert.push({
-            agency_id: agency.id,
-            theme_ids: [localTheme.id],
-            title: `【地域情報】${agency.local_topics[0]}`,
-            background: `${agency.local_topics[0]}について、情報交換できればと思います。`,
-            manager_script: `「${agency.local_topics[0]}について、何かご予定はありますか？」`,
-            recruiter_script: localTheme.recruiter_script,
-            proposed_action: "",
-            reference_links: [],
-            status: "未着手",
-            major_theme: "アイスブレイク",
-          });
-        }
-      }
-
-      // Season greeting
-      const seasonTheme = icebreakerThemes.find(t => t.middle_theme === "季節の挨拶");
-      if (seasonTheme) {
-        topicsToInsert.push({
-          agency_id: agency.id,
-          theme_ids: [seasonTheme.id],
-          title: "【季節の挨拶】体調管理にお気をつけください",
-          background: "季節の変わり目ですので、体調管理にはお気をつけください。",
-          manager_script: "「最近、寒暖差が激しいですが、お体の調子はいかがですか？」",
-          recruiter_script: seasonTheme.recruiter_script,
-          proposed_action: "",
-          reference_links: [],
-          status: "未着手",
-          major_theme: "アイスブレイク",
-        });
       }
     }
 
@@ -367,23 +386,28 @@ serve(async (req) => {
       for (const topic of agencyTopics) {
         const majorTheme = topic.major_theme;
         
-        if (!priorityCounts[majorTheme]) {
-          priorityCounts[majorTheme] = { high: 0, medium: 0 };
-        }
-        
-        const counts = priorityCounts[majorTheme];
-        const totalHigh = Object.values(priorityCounts).reduce((sum, c) => sum + c.high, 0);
-        const totalMedium = Object.values(priorityCounts).reduce((sum, c) => sum + c.medium, 0);
-        
-        // Assign priority with constraints (6 high, 12 medium, rest low)
-        if (totalHigh < 6 && counts.high < 1) {
-          topic.priority = "high";
-          counts.high++;
-        } else if (totalMedium < 12 && counts.medium < 2) {
-          topic.priority = "medium";
-          counts.medium++;
-        } else {
+        // Force ice-breaking topics to always have low priority
+        if (majorTheme === "アイスブレイク") {
           topic.priority = "low";
+        } else {
+          if (!priorityCounts[majorTheme]) {
+            priorityCounts[majorTheme] = { high: 0, medium: 0 };
+          }
+          
+          const counts = priorityCounts[majorTheme];
+          const totalHigh = Object.values(priorityCounts).reduce((sum, c) => sum + c.high, 0);
+          const totalMedium = Object.values(priorityCounts).reduce((sum, c) => sum + c.medium, 0);
+          
+          // Assign priority with constraints (6 high, 12 medium, rest low)
+          if (totalHigh < 6 && counts.high < 1) {
+            topic.priority = "high";
+            counts.high++;
+          } else if (totalMedium < 12 && counts.medium < 2) {
+            topic.priority = "medium";
+            counts.medium++;
+          } else {
+            topic.priority = "low";
+          }
         }
 
         // Remove temporary fields
