@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
-import { Loader2, Sparkles } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Loader2, Wrench } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -77,23 +78,29 @@ export const GenerateTopicsButton = () => {
 
   return (
     <div className="flex flex-col gap-2">
-      <Button
-        onClick={handleGenerate}
-        disabled={isGenerating}
-        className="gap-2"
-      >
-        {isGenerating ? (
-          <>
-            <Loader2 className="h-4 w-4 animate-spin" />
-            生成中...
-          </>
-        ) : (
-          <>
-            <Sparkles className="h-4 w-4" />
-            代理店サポートテーマを生成
-          </>
-        )}
-      </Button>
+      <div className="flex items-center gap-2">
+        <Button
+          onClick={handleGenerate}
+          disabled={isGenerating}
+          variant="outline"
+          className="gap-2 border-dashed border-2 border-yellow-500 text-yellow-700 hover:bg-yellow-50 hover:text-yellow-800 dark:border-yellow-600 dark:text-yellow-500 dark:hover:bg-yellow-950 dark:hover:text-yellow-400"
+        >
+          {isGenerating ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              生成中...
+            </>
+          ) : (
+            <>
+              <Wrench className="h-4 w-4" />
+              代理店サポートテーマを生成
+            </>
+          )}
+        </Button>
+        <Badge variant="outline" className="border-yellow-500 text-yellow-700 bg-yellow-50 dark:border-yellow-600 dark:text-yellow-500 dark:bg-yellow-950">
+          開発用
+        </Badge>
+      </div>
       {isGenerating && progressMessage && (
         <p className="text-sm text-muted-foreground animate-pulse">
           {progressMessage}
