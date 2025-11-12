@@ -75,6 +75,7 @@ export interface ConversationTopic {
   priority: Priority;
   status?: "未着手" | "進行中" | "対応済み";
   notes?: string;
+  pinned?: boolean;
 }
 
 export interface ManagementStatus {

@@ -109,6 +109,7 @@ export type Database = {
           id: string
           manager_script: string
           notes: string | null
+          pinned: boolean | null
           priority: string
           recommended_actions: string
           recruiter_script: string | null
@@ -125,6 +126,7 @@ export type Database = {
           id?: string
           manager_script: string
           notes?: string | null
+          pinned?: boolean | null
           priority?: string
           recommended_actions: string
           recruiter_script?: string | null
@@ -141,6 +143,7 @@ export type Database = {
           id?: string
           manager_script?: string
           notes?: string | null
+          pinned?: boolean | null
           priority?: string
           recommended_actions?: string
           recruiter_script?: string | null

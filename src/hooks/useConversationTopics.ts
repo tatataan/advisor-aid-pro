@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ConversationTopic } from "@/types";
 
@@ -10,6 +10,7 @@ export const useConversationTopics = (agencyId: string) => {
         .from("conversation_topics")
         .select("*")
         .eq("agency_id", agencyId)
+        .order("pinned", { ascending: false })
         .order("priority", { ascending: false });
 
       if (topicsError) throw topicsError;
@@ -44,11 +45,30 @@ export const useConversationTopics = (agencyId: string) => {
             priority: topic.priority,
             status: topic.status,
             notes: topic.notes || undefined,
+            pinned: topic.pinned || false,
           };
         })
       );
 
       return topics;
+    },
+  });
+};
+
+export const useToggleTopicPin = () => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async ({ topicId, pinned }: { topicId: string; pinned: boolean }) => {
+      const { error } = await supabase
+        .from("conversation_topics")
+        .update({ pinned })
+        .eq("id", topicId);
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["conversation-topics"] });
     },
   });
 };

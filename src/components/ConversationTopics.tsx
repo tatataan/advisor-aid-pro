@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AlertCircle, Tag, Hash } from "lucide-react";
+import { AlertCircle, Tag, Hash, Pin } from "lucide-react";
 import TopicDetailModal from "./TopicDetailModal";
 import { ConversationTopic } from "@/types";
-import { useConversationTopics } from "@/hooks/useConversationTopics";
+import { useConversationTopics, useToggleTopicPin } from "@/hooks/useConversationTopics";
 import { cn } from "@/lib/utils";
+import { TopicFilters, FilterState } from "./TopicFilters";
+import { toast } from "sonner";
 
 interface ConversationTopicsProps {
   agencyId: string;
@@ -15,7 +18,15 @@ interface ConversationTopicsProps {
 const ConversationTopics = ({ agencyId }: ConversationTopicsProps) => {
   const [sortBy, setSortBy] = useState<"priority" | "category">("priority");
   const [selectedTopic, setSelectedTopic] = useState<ConversationTopic | null>(null);
+  const [filters, setFilters] = useState<FilterState>({
+    priorities: new Set(),
+    statuses: new Set(),
+    majorThemes: new Set(),
+  });
   const { data: topics = [], isLoading } = useConversationTopics(agencyId);
+  const togglePin = useToggleTopicPin();
+
+  const availableMajorThemes = [...new Set(topics.map(t => t.majorTheme))].sort();
 
   const getMajorThemeColor = (majorTheme: string) => {
     switch (majorTheme) {
@@ -62,7 +73,33 @@ const ConversationTopics = ({ agencyId }: ConversationTopicsProps) => {
     }
   };
 
-  const sortedTopics = [...topics].sort((a, b) => {
+  // Filter topics
+  const filteredTopics = topics.filter((topic) => {
+    // Priority filter
+    if (filters.priorities.size > 0 && !filters.priorities.has(topic.priority)) {
+      return false;
+    }
+    
+    // Status filter
+    if (filters.statuses.size > 0 && topic.status && !filters.statuses.has(topic.status)) {
+      return false;
+    }
+    
+    // Major theme filter
+    if (filters.majorThemes.size > 0 && !filters.majorThemes.has(topic.majorTheme)) {
+      return false;
+    }
+    
+    return true;
+  });
+
+  // Sort topics with pinned always at top
+  const sortedTopics = [...filteredTopics].sort((a, b) => {
+    // Pinned topics always come first
+    if (a.pinned && !b.pinned) return -1;
+    if (!a.pinned && b.pinned) return 1;
+    
+    // Then apply sorting logic
     if (sortBy === "priority") {
       const priorityOrder = { high: 0, medium: 1, low: 2 };
       return priorityOrder[a.priority] - priorityOrder[b.priority];
@@ -73,6 +110,21 @@ const ConversationTopics = ({ agencyId }: ConversationTopicsProps) => {
       return a.middleTheme.localeCompare(b.middleTheme);
     }
   });
+
+  const handleTogglePin = async (e: React.MouseEvent, topicId: string, currentPinned: boolean) => {
+    e.stopPropagation(); // Prevent opening the modal
+    
+    try {
+      await togglePin.mutateAsync({
+        topicId,
+        pinned: !currentPinned,
+      });
+      toast.success(currentPinned ? "ピン留めを解除しました" : "ピン留めしました");
+    } catch (error) {
+      console.error("Error toggling pin:", error);
+      toast.error("ピン留めの更新に失敗しました");
+    }
+  };
 
   if (isLoading) {
     return (
@@ -96,16 +148,28 @@ const ConversationTopics = ({ agencyId }: ConversationTopicsProps) => {
               <AlertCircle className="h-5 w-5" />
               テーマ一覧
             </CardTitle>
-            <Select value={sortBy} onValueChange={(value: "priority" | "category") => setSortBy(value)}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="priority">優先度順</SelectItem>
-                <SelectItem value="category">カテゴリ順</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="flex items-center gap-2">
+              <TopicFilters
+                filters={filters}
+                onFilterChange={setFilters}
+                availableMajorThemes={availableMajorThemes}
+              />
+              <Select value={sortBy} onValueChange={(value: "priority" | "category") => setSortBy(value)}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="priority">優先度順</SelectItem>
+                  <SelectItem value="category">カテゴリ順</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
+          {(filters.priorities.size > 0 || filters.statuses.size > 0 || filters.majorThemes.size > 0) && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span>フィルター適用中: {filteredTopics.length}件 / {topics.length}件</span>
+            </div>
+          )}
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="grid gap-3">
@@ -168,6 +232,19 @@ const ConversationTopics = ({ agencyId }: ConversationTopicsProps) => {
                           {topic.background}
                         </p>
                       </div>
+                      
+                      {/* Pin button */}
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className={cn(
+                          "h-8 w-8 flex-shrink-0",
+                          topic.pinned && "text-primary"
+                        )}
+                        onClick={(e) => handleTogglePin(e, topic.id, topic.pinned || false)}
+                      >
+                        <Pin className={cn("h-4 w-4", topic.pinned && "fill-current")} />
+                      </Button>
                     </div>
                   </CardContent>
                 </Card>
