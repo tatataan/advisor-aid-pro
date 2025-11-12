@@ -247,21 +247,120 @@ For EACH topic, provide:
 
           // Create 1 grouped topic for ALL detail_themes WITHOUT hearing in this middle_theme
           if (detailThemesWithoutHearing.length > 0) {
-            const themeIds = detailThemesWithoutHearing.map(dt => dt.id);
-            const detailThemeList = detailThemesWithoutHearing.map(dt => `・${dt.detail_theme}`).join('\n');
-            
-            topicsToInsert.push({
-              agency_id: agency.id,
-              theme_ids: themeIds,
-              title: `${middleTheme}の実態把握`,
-              background: `以下の項目についてヒアリングが未実施です：\n\n${detailThemeList}`,
-              manager_script: `「${middleTheme}について、現状を詳しく教えていただけますか？」\n「特に力を入れている点、課題に感じている点があればお聞かせください」`,
-              recruiter_script: detailThemesWithoutHearing[0].recruiter_script,
-              proposed_action: `未ヒアリングの${middleTheme}項目について順次確認`,
-              reference_links: [],
-              status: "未着手",
-              major_theme: majorTheme,
-            });
+            try {
+              const themeIds = detailThemesWithoutHearing.map(dt => dt.id);
+              const detailThemeList = detailThemesWithoutHearing.map(dt => `・${dt.detail_theme}`).join('\n');
+              
+              const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+                method: "POST",
+                headers: {
+                  "Authorization": `Bearer ${Deno.env.get("LOVABLE_API_KEY")}`,
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                  model: "google/gemini-2.5-flash",
+                  messages: [
+                    {
+                      role: "system",
+                      content: "You are an expert business consultant. Generate exploration-focused content that encourages investigating unheard topics."
+                    },
+                    {
+                      role: "user",
+                      content: `For ${agency.name} (Manager: ${agency.manager_name}), we haven't conducted hearing on these topics yet:
+
+Middle Theme: ${middleTheme}
+Detail Themes:
+${detailThemeList}
+
+Generate an exploration-focused topic that encourages investigation:
+
+1. **Title**: Encouraging title about exploring these areas (max 30 characters)
+2. **Background (背景)**: 
+   - Explain why these themes are important to explore
+   - Describe potential benefits of understanding these areas
+   - Note typical challenges agencies face in these areas
+3. **Recommended Actions (推薦実施事項)**: At least 2 bullet points (each starting with "・") focused on investigation and dialogue
+4. **Reference Information (参考情報)**: At least 2 bullet points (each starting with "・") of industry insights or best practices
+5. **Manager Script**: 3-5 realistic question-focused bullet points (each starting with "・") to open dialogue
+6. **Recruiter Script**: 3-5 realistic supportive, exploratory bullet points (each starting with "・")`
+                    }
+                  ],
+                  tools: [{
+                    type: "function",
+                    function: {
+                      name: "generate_exploration_topic",
+                      description: "Generate exploration-focused topic for unheard themes",
+                      parameters: {
+                        type: "object",
+                        properties: {
+                          title: { type: "string" },
+                          background: { type: "string" },
+                          recommended_actions: { type: "string" },
+                          reference_info: { type: "string" },
+                          manager_script: { type: "string" },
+                          recruiter_script: { type: "string" }
+                        },
+                        required: ["title", "background", "recommended_actions", "reference_info", "manager_script", "recruiter_script"]
+                      }
+                    }
+                  }],
+                  tool_choice: { type: "function", function: { name: "generate_exploration_topic" } }
+                }),
+              });
+
+              if (aiResponse.ok) {
+                const aiData = await aiResponse.json();
+                const toolCall = aiData.choices[0]?.message?.tool_calls?.[0];
+                
+                if (toolCall && toolCall.function?.arguments) {
+                  const args = JSON.parse(toolCall.function.arguments);
+                  
+                  // Convert reference_info bullet points to array
+                  const referenceLinks = args.reference_info
+                    .split(/\n/)
+                    .filter((line: string) => line.trim().startsWith('・'))
+                    .map((line: string) => line.trim());
+                  
+                  topicsToInsert.push({
+                    agency_id: agency.id,
+                    theme_ids: themeIds,
+                    title: args.title,
+                    background: args.background,
+                    manager_script: args.manager_script,
+                    recruiter_script: args.recruiter_script,
+                    recommended_actions: args.recommended_actions,
+                    reference_links: referenceLinks,
+                    status: "未着手",
+                    major_theme: majorTheme,
+                  });
+
+                  console.log(`Generated AI-powered exploration topic for ${middleTheme} without hearing`);
+                } else {
+                  throw new Error("No tool call in AI response");
+                }
+              } else {
+                throw new Error(`AI request failed: ${aiResponse.status}`);
+              }
+            } catch (error) {
+              console.error(`Error generating AI exploration topic for ${middleTheme}: ${error}`);
+              
+              // Fallback to template-based generation
+              const themeIds = detailThemesWithoutHearing.map(dt => dt.id);
+              const detailThemeList = detailThemesWithoutHearing.map(dt => `・${dt.detail_theme}`).join('\n');
+              
+              topicsToInsert.push({
+                agency_id: agency.id,
+                theme_ids: themeIds,
+                title: `${middleTheme}の実態把握`,
+                background: `以下の項目についてヒアリングが未実施です：\n\n${detailThemeList}\n\nこれらの項目について把握することで、代理店の現状をより深く理解し、適切な支援が可能になります。`,
+                manager_script: `・「${middleTheme}について、現状を詳しく教えていただけますか？」\n・「特に力を入れている点、課題に感じている点があればお聞かせください」\n・「他の代理店での取り組み事例も参考になるかもしれません」`,
+                recruiter_script: `・「${middleTheme}について、日々感じていることを教えてください」\n・「改善したい点や、もっとこうしたいという点はありますか？」`,
+                recommended_actions: `・${middleTheme}に関する現状ヒアリングを実施\n・課題と改善機会を特定し、優先順位をつける`,
+                reference_links: [`業界ベストプラクティス：${middleTheme}`, `他社事例集：${middleTheme}の改善`],
+                status: "未着手",
+                major_theme: majorTheme,
+              });
+            }
           }
         }
       }
