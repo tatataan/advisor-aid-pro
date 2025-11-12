@@ -50,72 +50,82 @@ serve(async (req) => {
       
       // Get hearing history for this agency
       const agencyHearings = hearingHistory.filter(h => h.agency_id === agency.id);
-      const heardMiddleThemes = new Set(agencyHearings.map(h => h.middle_theme));
 
-      // Group themes by major and middle theme
-      const themesByMajor: Record<string, Record<string, any[]>> = {};
+      // Group themes by major and middle theme (non-icebreaker themes)
+      const themesByMajorAndMiddle: Record<string, Record<string, any[]>> = {};
       for (const theme of themes) {
-        if (!theme.major_theme.startsWith("VI.")) { // Handle I-V first
-          if (!themesByMajor[theme.major_theme]) {
-            themesByMajor[theme.major_theme] = {};
+        if (theme.major_theme !== "アイスブレイク") {
+          if (!themesByMajorAndMiddle[theme.major_theme]) {
+            themesByMajorAndMiddle[theme.major_theme] = {};
           }
-          if (!themesByMajor[theme.major_theme][theme.middle_theme]) {
-            themesByMajor[theme.major_theme][theme.middle_theme] = [];
+          if (!themesByMajorAndMiddle[theme.major_theme][theme.middle_theme]) {
+            themesByMajorAndMiddle[theme.major_theme][theme.middle_theme] = [];
           }
-          themesByMajor[theme.major_theme][theme.middle_theme].push(theme);
+          themesByMajorAndMiddle[theme.major_theme][theme.middle_theme].push(theme);
         }
       }
 
-      // Generate topics for I-V themes
-      for (const [majorTheme, middleThemes] of Object.entries(themesByMajor)) {
-        for (const [middleTheme, themeList] of Object.entries(middleThemes)) {
-          if (heardMiddleThemes.has(middleTheme)) {
-            // Individual topics for heard themes
-            const relevantHearings = agencyHearings.filter(
-              h => h.major_theme === majorTheme && h.middle_theme === middleTheme
-            );
-            
-            for (const theme of themeList) {
-              const hearingSummary = relevantHearings
-                .map(h => h.content)
-                .join("\n\n");
+      // Generate topics with granular detail-theme level
+      for (const [majorTheme, middleThemes] of Object.entries(themesByMajorAndMiddle)) {
+        for (const [middleTheme, detailThemes] of Object.entries(middleThemes)) {
+          
+          // Track detail themes with and without hearing
+          const detailThemesWithHearing: any[] = [];
+          const detailThemesWithoutHearing: any[] = [];
 
+          for (const detailTheme of detailThemes) {
+            const hearingForDetail = agencyHearings.filter(h =>
+              h.major_theme === majorTheme &&
+              h.middle_theme === middleTheme &&
+              h.detail_theme === detailTheme.detail_theme
+            );
+
+            if (hearingForDetail.length > 0) {
+              // Create 1 topic per detail_theme WITH hearing
+              const hearingContent = hearingForDetail.map(h => h.content).join('\n\n');
+              
               topicsToInsert.push({
                 agency_id: agency.id,
-                theme_ids: [theme.id],
-                major_theme: majorTheme,
-                title: `${middleTheme}の状況確認`,
-                background: hearingSummary || `${middleTheme}について、これまでのヒアリング内容を踏まえて状況を確認させてください。`,
-                manager_script: theme.manager_script,
-                recruiter_script: theme.recruiter_script,
-                proposed_action: `・現状の課題点を整理\n・具体的な改善策を提案\n・実行支援とフォローアップ`,
+                theme_ids: [detailTheme.id],
+                title: `${detailTheme.detail_theme}の現状確認`,
+                background: hearingContent,
+                manager_script: detailTheme.manager_script,
+                recruiter_script: detailTheme.recruiter_script,
+                proposed_action: `${detailTheme.detail_theme}について詳細なヒアリングを実施`,
                 reference_links: [],
                 status: "未着手",
+                major_theme: majorTheme,
               });
+
+              detailThemesWithHearing.push(detailTheme);
+            } else {
+              detailThemesWithoutHearing.push(detailTheme);
             }
-          } else {
-            // Grouped topic for unheard themes
-            const themeIds = themeList.map(t => t.id);
-            const detailThemes = themeList.map(t => t.detail_theme).join("、");
+          }
+
+          // Create 1 grouped topic for ALL detail_themes WITHOUT hearing in this middle_theme
+          if (detailThemesWithoutHearing.length > 0) {
+            const themeIds = detailThemesWithoutHearing.map(dt => dt.id);
+            const detailThemeList = detailThemesWithoutHearing.map(dt => `・${dt.detail_theme}`).join('\n');
             
             topicsToInsert.push({
               agency_id: agency.id,
               theme_ids: themeIds,
-              major_theme: majorTheme,
               title: `${middleTheme}の実態把握`,
-              background: `${middleTheme}について、具体的な取り組み状況や課題をお聞かせください。\n\n【確認項目】\n${themeList.map(t => `・${t.detail_theme}`).join("\n")}`,
+              background: `以下の項目についてヒアリングが未実施です：\n\n${detailThemeList}`,
               manager_script: `「${middleTheme}について、現状を詳しく教えていただけますか？」\n「特に力を入れている点、課題に感じている点があればお聞かせください」`,
-              recruiter_script: themeList[0].recruiter_script,
-              proposed_action: `・${middleTheme}の現状を詳細ヒアリング\n・課題の優先順位付け\n・具体的な改善提案の実施`,
+              recruiter_script: detailThemesWithoutHearing[0].recruiter_script,
+              proposed_action: `未ヒアリングの${middleTheme}項目について順次確認`,
               reference_links: [],
               status: "未着手",
+              major_theme: majorTheme,
             });
           }
         }
       }
 
-      // Generate VI (Icebreaker) topics
-      const icebreakerThemes = themes.filter(t => t.major_theme.startsWith("VI."));
+      // Generate icebreaker topics
+      const icebreakerThemes = themes.filter(t => t.major_theme === "アイスブレイク");
       
       // Impactful icebreakers (common for all agencies)
       const impactfulMiddleThemes = ["法改正・制度変更", "市場トレンド", "成功事例共有"];
@@ -126,7 +136,6 @@ serve(async (req) => {
           topicsToInsert.push({
             agency_id: agency.id,
             theme_ids: [theme.id],
-            major_theme: "VI. アイスブレイク",
             title: `【情報共有】${middleTheme}について`,
             background: `最近の${middleTheme}について、情報共有とディスカッションの機会を設けたいと思います。`,
             manager_script: theme.manager_script,
@@ -134,6 +143,7 @@ serve(async (req) => {
             proposed_action: `・最新情報の共有\n・影響範囲の確認\n・必要な対応の検討`,
             reference_links: [],
             status: "未着手",
+            major_theme: "アイスブレイク",
           });
         }
       }
@@ -145,7 +155,6 @@ serve(async (req) => {
           topicsToInsert.push({
             agency_id: agency.id,
             theme_ids: [hobbyTheme.id],
-            major_theme: "VI. アイスブレイク",
             title: `【雑談】${agency.hobbies[0]}の話`,
             background: `${agency.manager_name}部長が${agency.hobbies[0]}を楽しまれているとお聞きしました。最近の状況など、お話しできればと思います。`,
             manager_script: `「${agency.hobbies[0]}、最近はいかがですか？」`,
@@ -153,6 +162,7 @@ serve(async (req) => {
             proposed_action: "",
             reference_links: [],
             status: "未着手",
+            major_theme: "アイスブレイク",
           });
         }
       }
@@ -163,7 +173,6 @@ serve(async (req) => {
           topicsToInsert.push({
             agency_id: agency.id,
             theme_ids: [familyTheme.id],
-            major_theme: "VI. アイスブレイク",
             title: "【雑談】ご家族の近況",
             background: `ご家族の近況などお伺いできればと思います。`,
             manager_script: "「ご家族の皆さん、お元気ですか？」",
@@ -171,6 +180,7 @@ serve(async (req) => {
             proposed_action: "",
             reference_links: [],
             status: "未着手",
+            major_theme: "アイスブレイク",
           });
         }
       }
@@ -181,7 +191,6 @@ serve(async (req) => {
           topicsToInsert.push({
             agency_id: agency.id,
             theme_ids: [localTheme.id],
-            major_theme: "VI. アイスブレイク",
             title: `【地域情報】${agency.local_topics[0]}`,
             background: `${agency.local_topics[0]}について、情報交換できればと思います。`,
             manager_script: `「${agency.local_topics[0]}について、何かご予定はありますか？」`,
@@ -189,6 +198,7 @@ serve(async (req) => {
             proposed_action: "",
             reference_links: [],
             status: "未着手",
+            major_theme: "アイスブレイク",
           });
         }
       }
@@ -199,7 +209,6 @@ serve(async (req) => {
         topicsToInsert.push({
           agency_id: agency.id,
           theme_ids: [seasonTheme.id],
-          major_theme: "VI. アイスブレイク",
           title: "【季節の挨拶】体調管理にお気をつけください",
           background: "季節の変わり目ですので、体調管理にはお気をつけください。",
           manager_script: "「最近、寒暖差が激しいですが、お体の調子はいかがですか？」",
@@ -207,6 +216,7 @@ serve(async (req) => {
           proposed_action: "",
           reference_links: [],
           status: "未着手",
+          major_theme: "アイスブレイク",
         });
       }
     }
@@ -365,7 +375,7 @@ serve(async (req) => {
         const totalHigh = Object.values(priorityCounts).reduce((sum, c) => sum + c.high, 0);
         const totalMedium = Object.values(priorityCounts).reduce((sum, c) => sum + c.medium, 0);
         
-        // Assign priority with constraints
+        // Assign priority with constraints (6 high, 12 medium, rest low)
         if (totalHigh < 6 && counts.high < 1) {
           topic.priority = "high";
           counts.high++;
