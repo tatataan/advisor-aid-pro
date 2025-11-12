@@ -55,71 +55,79 @@ serve(async (req) => {
           if (hearingError) throw hearingError;
           console.log(`Loaded ${hearingHistory.length} hearing history entries`);
 
-          const topicsToInsert: any[] = [];
+          // Extract agency processing logic into a reusable function
+          const processAgency = async (
+            agency: any,
+            themes: any[],
+            hearingHistory: any[],
+            supabaseClient: any,
+            sendProgress: (msg: string) => void
+          ): Promise<any[]> => {
+            const agencyTopics: any[] = [];
+            
+            try {
+              sendProgress(`${agency.name}を処理中...`);
+              console.log(`Processing agency: ${agency.name}`);
+        
+              // Get hearing history for this agency
+              const agencyHearings = hearingHistory.filter(h => h.agency_id === agency.id);
 
-          for (const agency of agencies) {
-            sendProgress(`${agency.name}を処理中...`);
-            console.log(`Processing agency: ${agency.name}`);
-      
-            // Get hearing history for this agency
-            const agencyHearings = hearingHistory.filter(h => h.agency_id === agency.id);
-
-            // Group themes by major and middle theme (non-icebreaker themes)
-            const themesByMajorAndMiddle: Record<string, Record<string, any[]>> = {};
-            for (const theme of themes) {
-              if (theme.major_theme !== "アイスブレイク") {
-                if (!themesByMajorAndMiddle[theme.major_theme]) {
-                  themesByMajorAndMiddle[theme.major_theme] = {};
+              // Group themes by major and middle theme (non-icebreaker themes)
+              const themesByMajorAndMiddle: Record<string, Record<string, any[]>> = {};
+              for (const theme of themes) {
+                if (theme.major_theme !== "アイスブレイク") {
+                  if (!themesByMajorAndMiddle[theme.major_theme]) {
+                    themesByMajorAndMiddle[theme.major_theme] = {};
+                  }
+                  if (!themesByMajorAndMiddle[theme.major_theme][theme.middle_theme]) {
+                    themesByMajorAndMiddle[theme.major_theme][theme.middle_theme] = [];
+                  }
+                  themesByMajorAndMiddle[theme.major_theme][theme.middle_theme].push(theme);
                 }
-                if (!themesByMajorAndMiddle[theme.major_theme][theme.middle_theme]) {
-                  themesByMajorAndMiddle[theme.major_theme][theme.middle_theme] = [];
-                }
-                themesByMajorAndMiddle[theme.major_theme][theme.middle_theme].push(theme);
               }
-            }
 
-            // Collect all AI call promises for parallel execution
-            const aiCallPromises: Promise<void>[] = [];
+              // Collect all AI call promises for parallel execution
+              const aiCallPromises: Promise<void>[] = [];
 
-            // Start ice-breaking generation immediately (runs in parallel with business topics)
-            const icebreakerPromise = (async () => {
-              const allIcebreakerThemes = themes.filter(t => t.major_theme === "アイスブレイク");
-              
-              // Select only 4 themes for variety and speed
-              const icebreakerThemes = allIcebreakerThemes
-                .sort(() => Math.random() - 0.5)
-                .slice(0, 4);
-              
-              if (icebreakerThemes.length > 0) {
-                try {
-                  const agencyContext = {
-                    manager_name: agency.manager_name,
-                    hobbies: agency.hobbies || [],
-                    family_structure: agency.family_structure || "",
-                    local_topics: agency.local_topics || [],
-                    business_type: agency.business_type || "",
-                  };
+              // Start ice-breaking generation immediately (runs in parallel with business topics)
+              const icebreakerPromise = (async () => {
+                const allIcebreakerThemes = themes.filter(t => t.major_theme === "アイスブレイク");
+                
+                // Select only 4 themes for variety and speed
+                const icebreakerThemes = allIcebreakerThemes
+                  .sort(() => Math.random() - 0.5)
+                  .slice(0, 4);
+                
+                if (icebreakerThemes.length > 0) {
+                  try {
+                    const agencyContext = {
+                      manager_name: agency.manager_name,
+                      hobbies: agency.hobbies || [],
+                      family_structure: agency.family_structure || "",
+                      local_topics: agency.local_topics || [],
+                      business_type: agency.business_type || "",
+                    };
 
-                  const themesPrompt = icebreakerThemes.map((theme, idx) => 
-                    `${idx + 1}. Theme: ${theme.detail_theme}\n   Sample: ${theme.sample_data}\n   Theme ID: ${theme.id}`
-                  ).join("\n\n");
+                    const themesPrompt = icebreakerThemes.map((theme, idx) => 
+                      `${idx + 1}. Theme: ${theme.detail_theme}\n   Sample: ${theme.sample_data}\n   Theme ID: ${theme.id}`
+                    ).join("\n\n");
 
-                  const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-                    method: "POST",
-                    headers: {
-                      "Authorization": `Bearer ${Deno.env.get("LOVABLE_API_KEY")}`,
-                      "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({
-                      model: "google/gemini-2.5-flash",
-                      messages: [
-                        {
-                          role: "system",
-                          content: "You are an expert at creating personalized ice-breaking conversation topics for business relationships. Generate natural, engaging content that relates to the specific agency context. Create ONE topic for EACH theme provided."
-                        },
-                        {
-                          role: "user",
-                          content: `Create personalized ice-breaking topics for all ${icebreakerThemes.length} themes below.
+                    const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+                      method: "POST",
+                      headers: {
+                        "Authorization": `Bearer ${Deno.env.get("LOVABLE_API_KEY")}`,
+                        "Content-Type": "application/json",
+                      },
+                      body: JSON.stringify({
+                        model: "google/gemini-2.5-flash",
+                        messages: [
+                          {
+                            role: "system",
+                            content: "You are an expert at creating personalized ice-breaking conversation topics for business relationships. Generate natural, engaging content that relates to the specific agency context. Create ONE topic for EACH theme provided."
+                          },
+                          {
+                            role: "user",
+                            content: `Create personalized ice-breaking topics for all ${icebreakerThemes.length} themes below.
 
 Agency Context:
 - Manager: ${agencyContext.manager_name}
@@ -138,156 +146,156 @@ For EACH theme, generate:
 4. **Reference Information (参考情報)**: 2 bullet points (each starting with "・") of conversation starters or cultural context
 5. **Manager Script**: 3-4 casual, relationship-building bullet points (each starting with "・")
 6. **Recruiter Script**: 3-4 friendly, approachable bullet points (each starting with "・")`
-                        }
-                      ],
-                      tools: [{
-                        type: "function",
-                        function: {
-                          name: "generate_icebreakers",
-                          description: "Generate multiple personalized ice-breaking topics",
-                          parameters: {
-                            type: "object",
-                            properties: {
-                              topics: {
-                                type: "array",
-                                items: {
-                                  type: "object",
-                                  properties: {
-                                    theme_number: { type: "integer", description: "Theme number (1-indexed)" },
-                                    title: { type: "string", description: "Short, engaging topic title" },
-                                    background: { type: "string", description: "Why this topic is relevant for this agency" },
-                                    recommended_actions: { type: "string", description: "How to use this topic (bullet points)" },
-                                    reference_info: { type: "string", description: "Conversation starters or context (bullet points)" },
-                                    manager_script: { type: "string", description: "Casual questions for manager (bullet points)" },
-                                    recruiter_script: { type: "string", description: "Friendly questions for recruiters (bullet points)" }
-                                  },
-                                  required: ["theme_number", "title", "background", "recommended_actions", "reference_info", "manager_script", "recruiter_script"]
+                          }
+                        ],
+                        tools: [{
+                          type: "function",
+                          function: {
+                            name: "generate_icebreakers",
+                            description: "Generate multiple personalized ice-breaking topics",
+                            parameters: {
+                              type: "object",
+                              properties: {
+                                topics: {
+                                  type: "array",
+                                  items: {
+                                    type: "object",
+                                    properties: {
+                                      theme_number: { type: "integer", description: "Theme number (1-indexed)" },
+                                      title: { type: "string", description: "Short, engaging topic title" },
+                                      background: { type: "string", description: "Why this topic is relevant for this agency" },
+                                      recommended_actions: { type: "string", description: "How to use this topic (bullet points)" },
+                                      reference_info: { type: "string", description: "Conversation starters or context (bullet points)" },
+                                      manager_script: { type: "string", description: "Casual questions for manager (bullet points)" },
+                                      recruiter_script: { type: "string", description: "Friendly questions for recruiters (bullet points)" }
+                                    },
+                                    required: ["theme_number", "title", "background", "recommended_actions", "reference_info", "manager_script", "recruiter_script"]
+                                  }
                                 }
-                              }
-                            },
-                            required: ["topics"]
+                              },
+                              required: ["topics"]
+                            }
+                          }
+                        }],
+                        tool_choice: { type: "function", function: { name: "generate_icebreakers" } }
+                      }),
+                    });
+
+                    if (aiResponse.ok) {
+                      const aiData = await aiResponse.json();
+                      const toolCall = aiData.choices[0]?.message?.tool_calls?.[0];
+                      
+                      if (toolCall && toolCall.function?.arguments) {
+                        const args = JSON.parse(toolCall.function.arguments);
+                        
+                        for (const generatedTopic of args.topics) {
+                          const themeIndex = generatedTopic.theme_number - 1;
+                          if (themeIndex >= 0 && themeIndex < icebreakerThemes.length) {
+                            const iceTheme = icebreakerThemes[themeIndex];
+                            
+                            const referenceLinks = generatedTopic.reference_info
+                              .split(/\n/)
+                              .filter((line: string) => line.trim().startsWith('・'))
+                              .map((line: string) => line.trim());
+                            
+                            agencyTopics.push({
+                              agency_id: agency.id,
+                              theme_ids: [iceTheme.id],
+                              title: generatedTopic.title,
+                              background: generatedTopic.background,
+                              manager_script: generatedTopic.manager_script,
+                              recruiter_script: generatedTopic.recruiter_script,
+                              recommended_actions: generatedTopic.recommended_actions,
+                              reference_links: referenceLinks,
+                              status: "未着手",
+                              major_theme: "アイスブレイク",
+                            });
                           }
                         }
-                      }],
-                      tool_choice: { type: "function", function: { name: "generate_icebreakers" } }
-                    }),
-                  });
 
-                  if (aiResponse.ok) {
-                    const aiData = await aiResponse.json();
-                    const toolCall = aiData.choices[0]?.message?.tool_calls?.[0];
-                    
-                    if (toolCall && toolCall.function?.arguments) {
-                      const args = JSON.parse(toolCall.function.arguments);
-                      
-                      for (const generatedTopic of args.topics) {
-                        const themeIndex = generatedTopic.theme_number - 1;
-                        if (themeIndex >= 0 && themeIndex < icebreakerThemes.length) {
-                          const iceTheme = icebreakerThemes[themeIndex];
-                          
-                          const referenceLinks = generatedTopic.reference_info
-                            .split(/\n/)
-                            .filter((line: string) => line.trim().startsWith('・'))
-                            .map((line: string) => line.trim());
-                          
-                          topicsToInsert.push({
-                            agency_id: agency.id,
-                            theme_ids: [iceTheme.id],
-                            title: generatedTopic.title,
-                            background: generatedTopic.background,
-                            manager_script: generatedTopic.manager_script,
-                            recruiter_script: generatedTopic.recruiter_script,
-                            recommended_actions: generatedTopic.recommended_actions,
-                            reference_links: referenceLinks,
-                            status: "未着手",
-                            major_theme: "アイスブレイク",
-                          });
-                        }
+                        console.log(`Generated ${args.topics.length} ice-breaking topics for ${agency.name}`);
                       }
-
-                      console.log(`Generated ${args.topics.length} ice-breaking topics for ${agency.name}`);
+                    }
+                  } catch (error) {
+                    console.error(`Error generating ice-breaking topics for ${agency.name}: ${error}`);
+                    
+                    // Fallback to template-based generation
+                    for (const iceTheme of icebreakerThemes) {
+                      agencyTopics.push({
+                        agency_id: agency.id,
+                        theme_ids: [iceTheme.id],
+                        title: `${iceTheme.detail_theme}について`,
+                        background: iceTheme.sample_data,
+                        manager_script: iceTheme.manager_script,
+                        recruiter_script: iceTheme.recruiter_script,
+                        recommended_actions: `・${iceTheme.detail_theme}について会話を始める\n・相手の関心に合わせて話題を展開する`,
+                        reference_links: [`会話のきっかけ:${iceTheme.detail_theme}`, `関連トピック集`],
+                        status: "未着手",
+                        major_theme: "アイスブレイク",
+                      });
                     }
                   }
-                } catch (error) {
-                  console.error(`Error generating ice-breaking topics for ${agency.name}: ${error}`);
+                }
+              })();
+
+              aiCallPromises.push(icebreakerPromise);
+
+              // Generate topics with granular detail-theme level
+              for (const [majorTheme, middleThemes] of Object.entries(themesByMajorAndMiddle)) {
+                for (const [middleTheme, detailThemes] of Object.entries(middleThemes)) {
                   
-                  // Fallback to template-based generation
-                  for (const iceTheme of icebreakerThemes) {
-                    topicsToInsert.push({
-                      agency_id: agency.id,
-                      theme_ids: [iceTheme.id],
-                      title: `${iceTheme.detail_theme}について`,
-                      background: iceTheme.sample_data,
-                      manager_script: iceTheme.manager_script,
-                      recruiter_script: iceTheme.recruiter_script,
-                      recommended_actions: `・${iceTheme.detail_theme}について会話を始める\n・相手の関心に合わせて話題を展開する`,
-                      reference_links: [`会話のきっかけ:${iceTheme.detail_theme}`, `関連トピック集`],
-                      status: "未着手",
-                      major_theme: "アイスブレイク",
-                    });
+                  // Track detail themes with and without hearing
+                  const detailThemesWithHearing: any[] = [];
+                  const detailThemesWithoutHearing: any[] = [];
+
+                  for (const detailTheme of detailThemes) {
+                    const hearingForDetail = agencyHearings.filter(h =>
+                      h.major_theme === majorTheme &&
+                      h.middle_theme === middleTheme &&
+                      h.detail_theme === detailTheme.detail_theme
+                    );
+
+                    if (hearingForDetail.length > 0) {
+                      const hearingContent = hearingForDetail.map(h => h.content).join('\n\n');
+                      detailThemesWithHearing.push({
+                        detailTheme,
+                        hearingContent,
+                        majorTheme,
+                      });
+                    } else {
+                      detailThemesWithoutHearing.push(detailTheme);
+                    }
                   }
-                }
-              }
-            })();
 
-            aiCallPromises.push(icebreakerPromise);
-
-            // Generate topics with granular detail-theme level
-            for (const [majorTheme, middleThemes] of Object.entries(themesByMajorAndMiddle)) {
-              for (const [middleTheme, detailThemes] of Object.entries(middleThemes)) {
-                
-                // Track detail themes with and without hearing
-                const detailThemesWithHearing: any[] = [];
-                const detailThemesWithoutHearing: any[] = [];
-
-                for (const detailTheme of detailThemes) {
-                  const hearingForDetail = agencyHearings.filter(h =>
-                    h.major_theme === majorTheme &&
-                    h.middle_theme === middleTheme &&
-                    h.detail_theme === detailTheme.detail_theme
-                  );
-
-                  if (hearingForDetail.length > 0) {
-                    const hearingContent = hearingForDetail.map(h => h.content).join('\n\n');
-                    detailThemesWithHearing.push({
-                      detailTheme,
-                      hearingContent,
-                      majorTheme,
-                    });
-                  } else {
-                    detailThemesWithoutHearing.push(detailTheme);
-                  }
-                }
-
-                // Generate AI-powered topics for detail themes WITH hearing (PARALLEL)
-                if (detailThemesWithHearing.length > 0) {
-                  const promise = (async () => {
-                    try {
-                      const hearingTopicsPrompt = detailThemesWithHearing.map((item, idx) =>
-                        `${idx + 1}. Detail Theme: ${item.detailTheme.detail_theme}
+                  // Generate AI-powered topics for detail themes WITH hearing (PARALLEL)
+                  if (detailThemesWithHearing.length > 0) {
+                    const promise = (async () => {
+                      try {
+                        const hearingTopicsPrompt = detailThemesWithHearing.map((item, idx) =>
+                          `${idx + 1}. Detail Theme: ${item.detailTheme.detail_theme}
    Major Theme: ${item.majorTheme}
    Middle Theme: ${middleTheme}
    Hearing Content:
 ${item.hearingContent}
    Theme ID: ${item.detailTheme.id}`
-                      ).join("\n\n---\n\n");
+                        ).join("\n\n---\n\n");
 
-                      const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-                        method: "POST",
-                        headers: {
-                          "Authorization": `Bearer ${Deno.env.get("LOVABLE_API_KEY")}`,
-                          "Content-Type": "application/json",
-                        },
-                        body: JSON.stringify({
-                          model: "google/gemini-2.5-flash",
-                          messages: [
-                            {
-                              role: "system",
-                              content: "You are an expert business consultant specializing in analyzing agency operations and providing actionable recommendations. Generate comprehensive, realistic content that salespeople can use."
-                            },
-                            {
-                              role: "user",
-                              content: `Analyze hearing history and create business topics for ${agency.name} (Manager: ${agency.manager_name}).
+                        const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+                          method: "POST",
+                          headers: {
+                            "Authorization": `Bearer ${Deno.env.get("LOVABLE_API_KEY")}`,
+                            "Content-Type": "application/json",
+                          },
+                          body: JSON.stringify({
+                            model: "google/gemini-2.5-flash",
+                            messages: [
+                              {
+                                role: "system",
+                                content: "You are an expert business consultant specializing in analyzing agency operations and providing actionable recommendations. Generate comprehensive, realistic content that salespeople can use."
+                              },
+                              {
+                                role: "user",
+                                content: `Analyze hearing history and create business topics for ${agency.name} (Manager: ${agency.manager_name}).
 
 Generate ${detailThemesWithHearing.length} comprehensive topics based on the hearing history below:
 
@@ -304,128 +312,128 @@ For EACH topic, provide:
 4. **Reference Information (参考情報)**: At least 2 bullet points (each starting with "・") of useful data, benchmarks, or best practices
 5. **Manager Script (経営者向けトークスクリプト)**: 3-5 realistic bullet points (each starting with "・") for talking with the manager
 6. **Recruiter Script (募集人向けトークスクリプト)**: 3-5 realistic bullet points (each starting with "・") for talking with recruiters`
-                            }
-                          ],
-                          tools: [{
-                            type: "function",
-                            function: {
-                              name: "generate_hearing_topics",
-                              description: "Generate business topics with comprehensive analysis",
-                              parameters: {
-                                type: "object",
-                                properties: {
-                                  topics: {
-                                    type: "array",
-                                    items: {
-                                      type: "object",
-                                      properties: {
-                                        topic_number: { type: "integer", description: "Topic number (1-indexed)" },
-                                        title: { type: "string" },
-                                        background: { type: "string" },
-                                        recommended_actions: { type: "string" },
-                                        reference_info: { type: "string" },
-                                        manager_script: { type: "string" },
-                                        recruiter_script: { type: "string" }
-                                      },
-                                      required: ["topic_number", "title", "background", "recommended_actions", "reference_info", "manager_script", "recruiter_script"]
+                              }
+                            ],
+                            tools: [{
+                              type: "function",
+                              function: {
+                                name: "generate_hearing_topics",
+                                description: "Generate business topics with comprehensive analysis",
+                                parameters: {
+                                  type: "object",
+                                  properties: {
+                                    topics: {
+                                      type: "array",
+                                      items: {
+                                        type: "object",
+                                        properties: {
+                                          topic_number: { type: "integer", description: "Topic number (1-indexed)" },
+                                          title: { type: "string" },
+                                          background: { type: "string" },
+                                          recommended_actions: { type: "string" },
+                                          reference_info: { type: "string" },
+                                          manager_script: { type: "string" },
+                                          recruiter_script: { type: "string" }
+                                        },
+                                        required: ["topic_number", "title", "background", "recommended_actions", "reference_info", "manager_script", "recruiter_script"]
+                                      }
                                     }
-                                  }
-                                },
-                                required: ["topics"]
+                                  },
+                                  required: ["topics"]
+                                }
+                              }
+                            }],
+                            tool_choice: { type: "function", function: { name: "generate_hearing_topics" } }
+                          }),
+                        });
+
+                        if (aiResponse.ok) {
+                          const aiData = await aiResponse.json();
+                          const toolCall = aiData.choices[0]?.message?.tool_calls?.[0];
+                          
+                          if (toolCall && toolCall.function?.arguments) {
+                            const args = JSON.parse(toolCall.function.arguments);
+                            
+                            for (const generatedTopic of args.topics) {
+                              const themeIndex = generatedTopic.topic_number - 1;
+                              if (themeIndex >= 0 && themeIndex < detailThemesWithHearing.length) {
+                                const item = detailThemesWithHearing[themeIndex];
+                                
+                                // Convert reference_info bullet points to array
+                                const referenceLinks = generatedTopic.reference_info
+                                  .split(/\n/)
+                                  .filter((line: string) => line.trim().startsWith('・'))
+                                  .map((line: string) => line.trim());
+                                
+                                agencyTopics.push({
+                                  agency_id: agency.id,
+                                  theme_ids: [item.detailTheme.id],
+                                  title: generatedTopic.title,
+                                  background: generatedTopic.background,
+                                  manager_script: generatedTopic.manager_script,
+                                  recruiter_script: generatedTopic.recruiter_script,
+                                  recommended_actions: generatedTopic.recommended_actions,
+                                  reference_links: referenceLinks,
+                                  status: "未着手",
+                                  major_theme: item.majorTheme,
+                                });
                               }
                             }
-                          }],
-                          tool_choice: { type: "function", function: { name: "generate_hearing_topics" } }
-                        }),
-                      });
 
-                      if (aiResponse.ok) {
-                        const aiData = await aiResponse.json();
-                        const toolCall = aiData.choices[0]?.message?.tool_calls?.[0];
-                        
-                        if (toolCall && toolCall.function?.arguments) {
-                          const args = JSON.parse(toolCall.function.arguments);
-                          
-                          for (const generatedTopic of args.topics) {
-                            const themeIndex = generatedTopic.topic_number - 1;
-                            if (themeIndex >= 0 && themeIndex < detailThemesWithHearing.length) {
-                              const item = detailThemesWithHearing[themeIndex];
-                              
-                              // Convert reference_info bullet points to array
-                              const referenceLinks = generatedTopic.reference_info
-                                .split(/\n/)
-                                .filter((line: string) => line.trim().startsWith('・'))
-                                .map((line: string) => line.trim());
-                              
-                              topicsToInsert.push({
-                                agency_id: agency.id,
-                                theme_ids: [item.detailTheme.id],
-                                title: generatedTopic.title,
-                                background: generatedTopic.background,
-                                manager_script: generatedTopic.manager_script,
-                                recruiter_script: generatedTopic.recruiter_script,
-                                recommended_actions: generatedTopic.recommended_actions,
-                                reference_links: referenceLinks,
-                                status: "未着手",
-                                major_theme: item.majorTheme,
-                              });
-                            }
+                            console.log(`Generated ${args.topics.length} AI-powered topics with hearing for ${agency.name}`);
+                          } else {
+                            throw new Error("No tool call in AI response");
                           }
-
-                          console.log(`Generated ${args.topics.length} AI-powered topics with hearing for ${agency.name}`);
                         } else {
-                          throw new Error("No tool call in AI response");
+                          throw new Error(`AI request failed: ${aiResponse.status}`);
                         }
-                      } else {
-                        throw new Error(`AI request failed: ${aiResponse.status}`);
+                      } catch (error) {
+                        console.error(`Error generating AI topics with hearing for ${agency.name}: ${error}`);
+                        
+                        // Fallback to template-based generation
+                        for (const item of detailThemesWithHearing) {
+                          agencyTopics.push({
+                            agency_id: agency.id,
+                            theme_ids: [item.detailTheme.id],
+                            title: `${item.detailTheme.detail_theme}の現状確認`,
+                            background: `ヒアリング履歴より、${item.detailTheme.detail_theme}に関する情報が確認されました。\n\n${item.hearingContent}`,
+                            manager_script: item.detailTheme.manager_script,
+                            recruiter_script: item.detailTheme.recruiter_script,
+                            recommended_actions: `・${item.detailTheme.detail_theme}について詳細なフォローアップを実施\n・現状の課題を明確化し、改善策を提案`,
+                            reference_links: [],
+                            status: "未着手",
+                            major_theme: item.majorTheme,
+                          });
+                        }
                       }
-                    } catch (error) {
-                      console.error(`Error generating AI topics with hearing for ${agency.name}: ${error}`);
-                      
-                      // Fallback to template-based generation
-                      for (const item of detailThemesWithHearing) {
-                        topicsToInsert.push({
-                          agency_id: agency.id,
-                          theme_ids: [item.detailTheme.id],
-                          title: `${item.detailTheme.detail_theme}の現状確認`,
-                          background: `ヒアリング履歴より、${item.detailTheme.detail_theme}に関する情報が確認されました。\n\n${item.hearingContent}`,
-                          manager_script: item.detailTheme.manager_script,
-                          recruiter_script: item.detailTheme.recruiter_script,
-                          recommended_actions: `・${item.detailTheme.detail_theme}について詳細なフォローアップを実施\n・現状の課題を明確化し、改善策を提案`,
-                          reference_links: [],
-                          status: "未着手",
-                          major_theme: item.majorTheme,
-                        });
-                      }
-                    }
-                  })();
-                  
-                  aiCallPromises.push(promise);
-                }
+                    })();
+                    
+                    aiCallPromises.push(promise);
+                  }
 
-                // Create 1 grouped topic for ALL detail_themes WITHOUT hearing in this middle_theme (PARALLEL)
-                if (detailThemesWithoutHearing.length > 0) {
-                  const promise = (async () => {
-                    try {
-                      const themeIds = detailThemesWithoutHearing.map(dt => dt.id);
-                      const detailThemeList = detailThemesWithoutHearing.map(dt => `・${dt.detail_theme}`).join('\n');
-                      
-                      const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-                        method: "POST",
-                        headers: {
-                          "Authorization": `Bearer ${Deno.env.get("LOVABLE_API_KEY")}`,
-                          "Content-Type": "application/json",
-                        },
-                        body: JSON.stringify({
-                          model: "google/gemini-2.5-flash",
-                          messages: [
-                            {
-                              role: "system",
-                              content: "You are an expert business consultant. Generate exploration-focused content that encourages investigating unheard topics."
-                            },
-                            {
-                              role: "user",
-                              content: `For ${agency.name} (Manager: ${agency.manager_name}), we haven't conducted hearing on these topics yet:
+                  // Create 1 grouped topic for ALL detail_themes WITHOUT hearing in this middle_theme (PARALLEL)
+                  if (detailThemesWithoutHearing.length > 0) {
+                    const promise = (async () => {
+                      try {
+                        const themeIds = detailThemesWithoutHearing.map(dt => dt.id);
+                        const detailThemeList = detailThemesWithoutHearing.map(dt => `・${dt.detail_theme}`).join('\n');
+                        
+                        const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+                          method: "POST",
+                          headers: {
+                            "Authorization": `Bearer ${Deno.env.get("LOVABLE_API_KEY")}`,
+                            "Content-Type": "application/json",
+                          },
+                          body: JSON.stringify({
+                            model: "google/gemini-2.5-flash",
+                            messages: [
+                              {
+                                role: "system",
+                                content: "You are an expert business consultant. Generate exploration-focused content that encourages investigating unheard topics."
+                              },
+                              {
+                                role: "user",
+                                content: `For ${agency.name} (Manager: ${agency.manager_name}), we haven't conducted hearing on these topics yet:
 
 Middle Theme: ${middleTheme}
 Detail Themes:
@@ -442,95 +450,135 @@ Generate an exploration-focused topic that encourages investigation:
 4. **Reference Information (参考情報)**: At least 2 bullet points (each starting with "・") of industry insights or best practices
 5. **Manager Script**: 3-5 realistic question-focused bullet points (each starting with "・") to open dialogue
 6. **Recruiter Script**: 3-5 realistic supportive, exploratory bullet points (each starting with "・")`
-                            }
-                          ],
-                          tools: [{
-                            type: "function",
-                            function: {
-                              name: "generate_exploration_topic",
-                              description: "Generate exploration-focused topic for unheard themes",
-                              parameters: {
-                                type: "object",
-                                properties: {
-                                  title: { type: "string" },
-                                  background: { type: "string" },
-                                  recommended_actions: { type: "string" },
-                                  reference_info: { type: "string" },
-                                  manager_script: { type: "string" },
-                                  recruiter_script: { type: "string" }
-                                },
-                                required: ["title", "background", "recommended_actions", "reference_info", "manager_script", "recruiter_script"]
                               }
-                            }
-                          }],
-                          tool_choice: { type: "function", function: { name: "generate_exploration_topic" } }
-                        }),
-                      });
+                            ],
+                            tools: [{
+                              type: "function",
+                              function: {
+                                name: "generate_exploration_topic",
+                                description: "Generate exploration-focused topic for unheard themes",
+                                parameters: {
+                                  type: "object",
+                                  properties: {
+                                    title: { type: "string" },
+                                    background: { type: "string" },
+                                    recommended_actions: { type: "string" },
+                                    reference_info: { type: "string" },
+                                    manager_script: { type: "string" },
+                                    recruiter_script: { type: "string" }
+                                  },
+                                  required: ["title", "background", "recommended_actions", "reference_info", "manager_script", "recruiter_script"]
+                                }
+                              }
+                            }],
+                            tool_choice: { type: "function", function: { name: "generate_exploration_topic" } }
+                          }),
+                        });
 
-                      if (aiResponse.ok) {
-                        const aiData = await aiResponse.json();
-                        const toolCall = aiData.choices[0]?.message?.tool_calls?.[0];
-                        
-                        if (toolCall && toolCall.function?.arguments) {
-                          const args = JSON.parse(toolCall.function.arguments);
+                        if (aiResponse.ok) {
+                          const aiData = await aiResponse.json();
+                          const toolCall = aiData.choices[0]?.message?.tool_calls?.[0];
                           
-                          // Convert reference_info bullet points to array
-                          const referenceLinks = args.reference_info
-                            .split(/\n/)
-                            .filter((line: string) => line.trim().startsWith('・'))
-                            .map((line: string) => line.trim());
-                          
-                          topicsToInsert.push({
-                            agency_id: agency.id,
-                            theme_ids: themeIds,
-                            title: args.title,
-                            background: args.background,
-                            manager_script: args.manager_script,
-                            recruiter_script: args.recruiter_script,
-                            recommended_actions: args.recommended_actions,
-                            reference_links: referenceLinks,
-                            status: "未着手",
-                            major_theme: majorTheme,
-                          });
+                          if (toolCall && toolCall.function?.arguments) {
+                            const args = JSON.parse(toolCall.function.arguments);
+                            
+                            // Convert reference_info bullet points to array
+                            const referenceLinks = args.reference_info
+                              .split(/\n/)
+                              .filter((line: string) => line.trim().startsWith('・'))
+                              .map((line: string) => line.trim());
+                            
+                            agencyTopics.push({
+                              agency_id: agency.id,
+                              theme_ids: themeIds,
+                              title: args.title,
+                              background: args.background,
+                              manager_script: args.manager_script,
+                              recruiter_script: args.recruiter_script,
+                              recommended_actions: args.recommended_actions,
+                              reference_links: referenceLinks,
+                              status: "未着手",
+                              major_theme: majorTheme,
+                            });
 
-                          console.log(`Generated AI-powered exploration topic for ${middleTheme} without hearing`);
+                            console.log(`Generated AI-powered exploration topic for ${middleTheme} without hearing`);
+                          } else {
+                            throw new Error("No tool call in AI response");
+                          }
                         } else {
-                          throw new Error("No tool call in AI response");
+                          throw new Error(`AI request failed: ${aiResponse.status}`);
                         }
-                      } else {
-                        throw new Error(`AI request failed: ${aiResponse.status}`);
+                      } catch (error) {
+                        console.error(`Error generating AI exploration topic for ${middleTheme}: ${error}`);
+                        
+                        // Fallback to template-based generation
+                        const themeIds = detailThemesWithoutHearing.map(dt => dt.id);
+                        const detailThemeList = detailThemesWithoutHearing.map(dt => `・${dt.detail_theme}`).join('\n');
+                        
+                        agencyTopics.push({
+                          agency_id: agency.id,
+                          theme_ids: themeIds,
+                          title: `${middleTheme}の実態把握`,
+                          background: `以下の項目についてヒアリングが未実施です:\n\n${detailThemeList}\n\nこれらの項目について把握することで、代理店の現状をより深く理解し、適切な支援が可能になります。`,
+                          manager_script: `・「${middleTheme}について、現状を詳しく教えていただけますか?」\n・「特に力を入れている点、課題に感じている点があればお聞かせください」\n・「他の代理店での取り組み事例も参考になるかもしれません」`,
+                          recruiter_script: `・「${middleTheme}について、日々感じていることを教えてください」\n・「改善したい点や、もっとこうしたいという点はありますか?」`,
+                          recommended_actions: `・${middleTheme}に関する現状ヒアリングを実施\n・課題と改善機会を特定し、優先順位をつける`,
+                          reference_links: [`業界ベストプラクティス:${middleTheme}`, `他社事例集:${middleTheme}の改善`],
+                          status: "未着手",
+                          major_theme: majorTheme,
+                        });
                       }
-                    } catch (error) {
-                      console.error(`Error generating AI exploration topic for ${middleTheme}: ${error}`);
-                      
-                      // Fallback to template-based generation
-                      const themeIds = detailThemesWithoutHearing.map(dt => dt.id);
-                      const detailThemeList = detailThemesWithoutHearing.map(dt => `・${dt.detail_theme}`).join('\n');
-                      
-                      topicsToInsert.push({
-                        agency_id: agency.id,
-                        theme_ids: themeIds,
-                        title: `${middleTheme}の実態把握`,
-                        background: `以下の項目についてヒアリングが未実施です:\n\n${detailThemeList}\n\nこれらの項目について把握することで、代理店の現状をより深く理解し、適切な支援が可能になります。`,
-                        manager_script: `・「${middleTheme}について、現状を詳しく教えていただけますか?」\n・「特に力を入れている点、課題に感じている点があればお聞かせください」\n・「他の代理店での取り組み事例も参考になるかもしれません」`,
-                        recruiter_script: `・「${middleTheme}について、日々感じていることを教えてください」\n・「改善したい点や、もっとこうしたいという点はありますか?」`,
-                        recommended_actions: `・${middleTheme}に関する現状ヒアリングを実施\n・課題と改善機会を特定し、優先順位をつける`,
-                        reference_links: [`業界ベストプラクティス:${middleTheme}`, `他社事例集:${middleTheme}の改善`],
-                        status: "未着手",
-                        major_theme: majorTheme,
-                      });
-                    }
-                  })();
-                  
-                  aiCallPromises.push(promise);
+                    })();
+                    
+                    aiCallPromises.push(promise);
+                  }
                 }
               }
-            }
 
-            // Execute all AI calls in parallel for this agency (business + ice-breaking)
-            sendProgress(`${agency.name}の全トピックを並列生成中...`);
-            await Promise.all(aiCallPromises);
-            sendProgress(`${agency.name}の全トピック生成完了`);
+              // Execute all AI calls in parallel for this agency (business + ice-breaking)
+              sendProgress(`${agency.name}の全トピックを並列生成中...`);
+              await Promise.all(aiCallPromises);
+              sendProgress(`${agency.name}の全トピック生成完了`);
+              
+              return agencyTopics;
+            } catch (error) {
+              console.error(`Error processing agency ${agency.name}: ${error}`);
+              sendProgress(`${agency.name}の処理中にエラーが発生しました`);
+              return [];
+            }
+          };
+
+          // Process agencies in parallel batches
+          const BATCH_SIZE = 2;
+          const topicsToInsert: any[] = [];
+          
+          const agencyBatches: any[][] = [];
+          for (let i = 0; i < agencies.length; i += BATCH_SIZE) {
+            agencyBatches.push(agencies.slice(i, i + BATCH_SIZE));
+          }
+
+          console.log(`Processing ${agencies.length} agencies in ${agencyBatches.length} batches (${BATCH_SIZE} per batch)`);
+          
+          for (let batchIndex = 0; batchIndex < agencyBatches.length; batchIndex++) {
+            const batch = agencyBatches[batchIndex];
+            sendProgress(`バッチ ${batchIndex + 1}/${agencyBatches.length} を処理中 (${batch.map(a => a.name).join(', ')})...`);
+            
+            // Process agencies in this batch in parallel
+            const batchResults = await Promise.all(
+              batch.map(agency => processAgency(agency, themes, hearingHistory, supabase, sendProgress))
+            );
+            
+            // Flatten and collect topics from all agencies in batch
+            for (const agencyTopics of batchResults) {
+              topicsToInsert.push(...agencyTopics);
+            }
+            
+            console.log(`Batch ${batchIndex + 1}/${agencyBatches.length} complete. Total topics so far: ${topicsToInsert.length}`);
+            
+            // Add delay between batches (except after last batch) to respect rate limits
+            if (batchIndex < agencyBatches.length - 1) {
+              await new Promise(resolve => setTimeout(resolve, 100));
+            }
           }
 
           sendProgress(`${topicsToInsert.length}件のトピックを生成しました。AI分析を開始しています...`);
