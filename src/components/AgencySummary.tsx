@@ -28,11 +28,6 @@ interface AgencySummaryProps {
 const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
   const { data: themesData, isLoading } = useThemesWithHistory(agencyId);
 
-  // Filter out アイスブレーク theme
-  const filteredThemesData = themesData?.filter(
-    group => group.majorTheme !== "アイスブレーク" as any
-  );
-
   const getStatusConfig = (
     status: MiddleThemeStatus
   ): { icon: any; label: string; color: string; variant: any } => {
@@ -68,7 +63,7 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
     }
   };
 
-  const aggregateMajorThemeStatus = (middleThemes: typeof filteredThemesData[0]['middleThemes']): MiddleThemeStatus => {
+  const aggregateMajorThemeStatus = (middleThemes: typeof themesData[0]['middleThemes']): MiddleThemeStatus => {
     if (middleThemes.some(mt => mt.status === "要対応")) return "要対応";
     if (middleThemes.some(mt => mt.status === "経過観察")) return "経過観察";
     if (middleThemes.some(mt => mt.status === "ヒアリング前")) return "ヒアリング前";
@@ -80,7 +75,7 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
     middleThemes,
   }: {
     majorTheme: string;
-    middleThemes: typeof filteredThemesData[0]['middleThemes'];
+    middleThemes: typeof themesData[0]['middleThemes'];
   }) => {
     const [isOpen, setIsOpen] = useState(false);
     const aggregatedStatus = aggregateMajorThemeStatus(middleThemes);
@@ -138,8 +133,8 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
         <CardContent className="space-y-3">
           {isLoading ? (
             <div className="text-center py-8 text-muted-foreground">読み込み中...</div>
-          ) : filteredThemesData && filteredThemesData.length > 0 ? (
-            filteredThemesData.map((themeGroup) => (
+          ) : themesData && themesData.length > 0 ? (
+            themesData.map((themeGroup) => (
               <CollapsibleMajorThemeItem
                 key={themeGroup.majorTheme}
                 majorTheme={themeGroup.majorTheme}

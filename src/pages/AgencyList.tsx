@@ -7,7 +7,6 @@ import { AlertCircle, ChevronRight, User } from "lucide-react";
 import { mockAgencies } from "@/data/mockData";
 import { useAgencies } from "@/hooks/useAgencies";
 import { GenerateTopicsButton } from "@/components/GenerateTopicsButton";
-import { PopulateAgencyTopicsButton } from "@/components/PopulateAgencyTopicsButton";
 import { Agency } from "@/types";
 
 const AgencyList = () => {
@@ -59,10 +58,7 @@ const AgencyList = () => {
           <p className="text-sm text-muted-foreground">
             担当する代理店: {agencies.length}件
           </p>
-          <div className="flex gap-2">
-            <PopulateAgencyTopicsButton />
-            <GenerateTopicsButton />
-          </div>
+          <GenerateTopicsButton />
         </div>
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

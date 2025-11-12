@@ -27,54 +27,49 @@ export const useAgencyAlerts = () => {
   return useQuery({
     queryKey: ["agency-alerts"],
     queryFn: async () => {
-      // Fetch all agency_topics
-      const { data: agencyTopics, error: agencyTopicsError } = await supabase
-        .from("agency_topics")
-        .select("*");
+      // Fetch all themes and hearing history
+      const [themesResult, historyResult] = await Promise.all([
+        supabase.from("themes").select("*"),
+        supabase.from("hearing_history").select("*")
+      ]);
 
-      if (agencyTopicsError) throw agencyTopicsError;
+      if (themesResult.error) throw themesResult.error;
+      if (historyResult.error) throw historyResult.error;
 
-      // Fetch all themes
-      const { data: themes, error: themesError } = await supabase
-        .from("themes")
-        .select("*");
-
-      if (themesError) throw themesError;
-
-      const allAgencyTopics = agencyTopics || [];
+      const themes = themesResult.data || [];
+      const allHistory = historyResult.data || [];
 
       // Group by agency_id
       const agencyAlertsMap = new Map<string, Alert[]>();
 
-      // Get unique agency IDs from agency_topics
-      const agencyIds = [...new Set(allAgencyTopics.map(at => at.agency_id))];
+      // Get unique agency IDs from hearing history
+      const agencyIds = [...new Set(allHistory.map(h => h.agency_id))];
 
       for (const agencyId of agencyIds) {
-        const agencyTopicsForAgency = allAgencyTopics.filter(at => at.agency_id === agencyId);
+        const agencyHistory = allHistory.filter(h => h.agency_id === agencyId);
         
         // Group themes by major_theme
         const majorThemeGroups = new Map<MajorTheme, MiddleThemeWithHistory[]>();
 
-        for (const agencyTopic of agencyTopicsForAgency) {
-          // Find the corresponding theme
-          const theme = themes?.find(t => t.id === agencyTopic.theme_id);
-          if (!theme) continue;
-
+        for (const theme of themes) {
           const majorTheme = theme.major_theme as MajorTheme;
-          
-          // Skip アイスブレーク theme
-          if (theme.major_theme === "アイスブレーク") continue;
           
           if (!majorThemeGroups.has(majorTheme)) {
             majorThemeGroups.set(majorTheme, []);
           }
 
-          const status = agencyTopic.status as MiddleThemeStatus;
+          // Check if this middle theme has history for this agency
+          const hasHistory = agencyHistory.some(
+            h => h.major_theme === theme.major_theme && 
+                 h.middle_theme === theme.middle_theme
+          );
+
+          const status = assignStatus(hasHistory);
 
           majorThemeGroups.get(majorTheme)!.push({
             middleTheme: theme.middle_theme,
             status,
-            hasHistory: status !== "ヒアリング前"
+            hasHistory
           });
         }
 
