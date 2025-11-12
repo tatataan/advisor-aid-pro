@@ -246,9 +246,6 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
                   />
                 </LineChart>
               </ResponsiveContainer>
-              <p className="text-center text-2xl font-bold text-foreground mt-2">
-                {mockKPIData.retentionRateTrend[mockKPIData.retentionRateTrend.length - 1]?.actual}%
-              </p>
             </div>
           </div>
         </CardContent>
@@ -348,37 +345,6 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          </div>
-
-          <div>
-            <h4 className="text-sm font-medium mb-3 text-foreground">本部施策の浸透率（月次推移）</h4>
-            <ResponsiveContainer width="100%" height={200}>
-              <LineChart data={mockKPIData.policyAdoptionRate}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="month" fontSize={12} />
-                <YAxis fontSize={12} domain={[0, 100]} />
-                <Tooltip content={<CustomAchievementTooltip />} />
-                <Legend />
-                <Line
-                  type="monotone"
-                  dataKey="target"
-                  stroke="hsl(var(--muted-foreground))"
-                  strokeWidth={2}
-                  strokeDasharray="5 5"
-                  name="目標"
-                />
-                <Line
-                  type="monotone"
-                  dataKey="actual"
-                  stroke="hsl(var(--chart-5))"
-                  strokeWidth={2}
-                  name="実績"
-                />
-              </LineChart>
-            </ResponsiveContainer>
-            <p className="text-center text-2xl font-bold text-foreground mt-2">
-              {mockKPIData.policyAdoptionRate[mockKPIData.policyAdoptionRate.length - 1]?.actual}%
-            </p>
           </div>
         </CardContent>
       </Card>
