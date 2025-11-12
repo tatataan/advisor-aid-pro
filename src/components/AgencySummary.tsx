@@ -263,33 +263,44 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
         <CardContent className="space-y-6">
           <div className="grid gap-6 md:grid-cols-2">
             <div>
-              <h4 className="text-sm font-medium mb-3 text-foreground">募集品質スコア</h4>
+              <h4 className="text-sm font-medium mb-3 text-foreground">募集品質スコア（目標 vs 実績）</h4>
               <ResponsiveContainer width="100%" height={200}>
                 <LineChart data={mockKPIData.qualityScore}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="month" fontSize={12} />
                   <YAxis fontSize={12} domain={[70, 100]} />
-                  <Tooltip />
+                  <Tooltip content={<CustomAchievementTooltip />} />
+                  <Legend />
+                  <Line
+                    type="monotone"
+                    dataKey="target"
+                    stroke="hsl(var(--muted-foreground))"
+                    strokeWidth={2}
+                    strokeDasharray="5 5"
+                    name="目標"
+                  />
                   <Line
                     type="monotone"
                     dataKey="actual"
                     stroke="hsl(var(--chart-4))"
                     strokeWidth={2}
+                    name="実績"
                   />
                 </LineChart>
               </ResponsiveContainer>
             </div>
 
             <div>
-              <h4 className="text-sm font-medium mb-3 text-foreground">研修参加状況</h4>
+              <h4 className="text-sm font-medium mb-3 text-foreground">研修参加状況（月次推移）</h4>
               <ResponsiveContainer width="100%" height={200}>
                 <BarChart data={mockKPIData.trainingParticipation}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="month" fontSize={12} />
                   <YAxis fontSize={12} />
                   <Tooltip />
-                  <Bar dataKey="attended" fill="hsl(var(--chart-2))" name="参加" />
+                  <Legend />
                   <Bar dataKey="required" fill="hsl(var(--muted))" name="必須" />
+                  <Bar dataKey="attended" fill="hsl(var(--chart-2))" name="参加" />
                 </BarChart>
               </ResponsiveContainer>
               <p className="text-center text-sm text-muted-foreground mt-2">
