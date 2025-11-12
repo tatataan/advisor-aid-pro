@@ -75,6 +75,14 @@ export const mockKPIData: KPIData = {
     { category: "未参加", value: 15, fill: "hsl(var(--muted))" },
   ],
   retentionRate: 94,
+  retentionRateTrend: [
+    { month: "4月", value: 92 },
+    { month: "5月", value: 93 },
+    { month: "6月", value: 94 },
+    { month: "7月", value: 94 },
+    { month: "8月", value: 95 },
+    { month: "9月", value: 94 },
+  ],
   
   // 活動に関する指標
   visitFrequency: [

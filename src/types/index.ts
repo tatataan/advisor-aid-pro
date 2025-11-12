@@ -93,6 +93,7 @@ export interface KPIData {
   qualityScore: { month: string; value: number }[]; // 募集品質スコア
   trainingParticipation: { category: string; value: number; fill: string }[]; // 研修参加状況
   retentionRate: number; // 定着・継続率
+  retentionRateTrend: { month: string; value: number }[]; // 継続率推移
   
   // 活動に関する指標
   visitFrequency: { month: string; planned: number; actual: number }[]; // 訪問実績
@@ -105,6 +106,7 @@ export interface HearingHistory {
   agency_id: string;
   major_theme: MajorTheme;
   middle_theme: string;
+  detail_theme?: string;
   content: string;
   staff_name: string;
   date: string;
