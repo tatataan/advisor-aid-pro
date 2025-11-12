@@ -605,15 +605,14 @@ Generate an exploration-focused topic that encourages investigation:
             index: number;
           }
 
-          const analyzedTopics: AnalyzedTopic[] = [];
-
-          // Batch analyze topics (25 at a time for efficiency)
-          const batchSize = 25;
-          for (let i = 0; i < businessTopics.length; i += batchSize) {
-            const batch = businessTopics.slice(i, Math.min(i + batchSize, businessTopics.length));
-            
+          // Create function to analyze a single batch
+          const analyzeBatch = async (
+            batch: any[],
+            batchStartIndex: number,
+            batchNumber: number
+          ): Promise<AnalyzedTopic[]> => {
             const analysisPrompt = batch.map((topic, idx) => 
-              `Topic ${i + idx + 1}:\nTitle: ${topic.title}\nBackground: ${topic.background}\nRecommended Actions: ${topic.recommended_actions}\n`
+              `Topic ${batchStartIndex + idx + 1}:\nTitle: ${topic.title}\nBackground: ${topic.background}\nRecommended Actions: ${topic.recommended_actions}\n`
             ).join("\n---\n");
 
             try {
@@ -665,12 +664,9 @@ Generate an exploration-focused topic that encourages investigation:
               });
 
               if (!aiResponse.ok) {
-                console.error(`AI analysis failed for batch ${i / batchSize + 1}: ${aiResponse.status}`);
+                console.error(`AI analysis failed for batch ${batchNumber}: ${aiResponse.status}`);
                 // Fallback to default scores
-                for (let j = 0; j < batch.length; j++) {
-                  analyzedTopics.push({ urgency: 3, impact: 3, index: i + j });
-                }
-                continue;
+                return batch.map((_, j) => ({ urgency: 3, impact: 3, index: batchStartIndex + j }));
               }
 
               const aiData = await aiResponse.json();
@@ -678,25 +674,61 @@ Generate an exploration-focused topic that encourages investigation:
               
               if (toolCall && toolCall.function?.arguments) {
                 const args = JSON.parse(toolCall.function.arguments);
-                for (const analysis of args.analyses) {
-                  analyzedTopics.push({
-                    urgency: analysis.urgency,
-                    impact: analysis.impact,
-                    index: i + analysis.topic_number - 1
-                  });
-                }
+                return args.analyses.map((analysis: any) => ({
+                  urgency: analysis.urgency,
+                  impact: analysis.impact,
+                  index: batchStartIndex + analysis.topic_number - 1
+                }));
               } else {
                 // Fallback
-                for (let j = 0; j < batch.length; j++) {
-                  analyzedTopics.push({ urgency: 3, impact: 3, index: i + j });
-                }
+                return batch.map((_, j) => ({ urgency: 3, impact: 3, index: batchStartIndex + j }));
               }
             } catch (error) {
-              console.error(`Error analyzing batch: ${error}`);
+              console.error(`Error analyzing batch ${batchNumber}: ${error}`);
               // Fallback to default scores
-              for (let j = 0; j < batch.length; j++) {
-                analyzedTopics.push({ urgency: 3, impact: 3, index: i + j });
-              }
+              return batch.map((_, j) => ({ urgency: 3, impact: 3, index: batchStartIndex + j }));
+            }
+          };
+
+          // Process analysis batches in parallel (3 concurrent batches)
+          const analysisBatchSize = 25;
+          const concurrentBatches = 3;
+          const analyzedTopics: AnalyzedTopic[] = [];
+          
+          // Create all batch tasks
+          const analysisBatchTasks: Array<{ batch: any[], startIndex: number, batchNum: number }> = [];
+          for (let i = 0; i < businessTopics.length; i += analysisBatchSize) {
+            const batch = businessTopics.slice(i, Math.min(i + analysisBatchSize, businessTopics.length));
+            analysisBatchTasks.push({
+              batch,
+              startIndex: i,
+              batchNum: Math.floor(i / analysisBatchSize) + 1
+            });
+          }
+
+          console.log(`Processing ${businessTopics.length} business topics in ${analysisBatchTasks.length} analysis batches (${concurrentBatches} concurrent batches)`);
+
+          // Process batches in groups of concurrentBatches
+          for (let groupStart = 0; groupStart < analysisBatchTasks.length; groupStart += concurrentBatches) {
+            const group = analysisBatchTasks.slice(groupStart, Math.min(groupStart + concurrentBatches, analysisBatchTasks.length));
+            
+            sendProgress(`AI分析中... (バッチ ${groupStart + 1}-${groupStart + group.length}/${analysisBatchTasks.length})`);
+            
+            // Process this group of batches in parallel
+            const groupResults = await Promise.all(
+              group.map(task => analyzeBatch(task.batch, task.startIndex, task.batchNum))
+            );
+            
+            // Flatten and collect results
+            for (const batchResults of groupResults) {
+              analyzedTopics.push(...batchResults);
+            }
+            
+            console.log(`Completed analysis batches ${groupStart + 1}-${groupStart + group.length}/${analysisBatchTasks.length}. Total analyzed: ${analyzedTopics.length}`);
+            
+            // Small delay between groups to respect rate limits
+            if (groupStart + concurrentBatches < analysisBatchTasks.length) {
+              await new Promise(resolve => setTimeout(resolve, 100));
             }
           }
 
