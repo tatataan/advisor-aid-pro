@@ -268,6 +268,13 @@ Generate ${icebreakerThemes.length} personalized topics, one for each theme. Mak
       throw new Error("AI analysis not available");
     }
 
+    // Separate ice-breaking from business topics
+    const themesData = themes;
+    const businessTopics = topicsToInsert.filter(t => t.major_theme !== 'アイスブレイク');
+    const iceBreakingTopics = topicsToInsert.filter(t => t.major_theme === 'アイスブレイク');
+
+    console.log(`Analyzing ${businessTopics.length} business topics with AI (skipping ${iceBreakingTopics.length} ice-breaking topics)...`);
+
     // Analyze topics with AI to get urgency and impact scores
     interface AnalyzedTopic {
       urgency: number;
@@ -277,10 +284,10 @@ Generate ${icebreakerThemes.length} personalized topics, one for each theme. Mak
 
     const analyzedTopics: AnalyzedTopic[] = [];
 
-    // Batch analyze topics (10 at a time for efficiency)
-    const batchSize = 10;
-    for (let i = 0; i < topicsToInsert.length; i += batchSize) {
-      const batch = topicsToInsert.slice(i, Math.min(i + batchSize, topicsToInsert.length));
+    // Batch analyze topics (25 at a time for efficiency)
+    const batchSize = 25;
+    for (let i = 0; i < businessTopics.length; i += batchSize) {
+      const batch = businessTopics.slice(i, Math.min(i + batchSize, businessTopics.length));
       
       const analysisPrompt = batch.map((topic, idx) => 
         `Topic ${i + idx + 1}:\nTitle: ${topic.title}\nBackground: ${topic.background}\n`
@@ -294,7 +301,7 @@ Generate ${icebreakerThemes.length} personalized topics, one for each theme. Mak
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            model: "google/gemini-2.5-flash",
+            model: "google/gemini-2.5-flash-lite",
             messages: [
               {
                 role: "system",
@@ -374,8 +381,10 @@ Generate ${icebreakerThemes.length} personalized topics, one for each theme. Mak
 
     // Group topics by agency for per-agency priority constraints
     const topicsByAgency: Record<string, any[]> = {};
-    for (let i = 0; i < topicsToInsert.length; i++) {
-      const topic = topicsToInsert[i];
+    
+    // Add business topics with AI analysis
+    for (let i = 0; i < businessTopics.length; i++) {
+      const topic = businessTopics[i];
       const analysis = analyzedTopics[i];
       
       if (!topicsByAgency[topic.agency_id]) {
@@ -386,6 +395,19 @@ Generate ${icebreakerThemes.length} personalized topics, one for each theme. Mak
         ...topic,
         urgency: analysis.urgency,
         impact: analysis.impact,
+      });
+    }
+
+    // Add ice-breaking topics with default low scores
+    for (const topic of iceBreakingTopics) {
+      if (!topicsByAgency[topic.agency_id]) {
+        topicsByAgency[topic.agency_id] = [];
+      }
+      
+      topicsByAgency[topic.agency_id].push({
+        ...topic,
+        urgency: 1,
+        impact: 1,
       });
     }
 
