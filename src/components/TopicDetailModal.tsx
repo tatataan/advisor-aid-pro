@@ -10,8 +10,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MessageSquare, Users, ExternalLink } from "lucide-react";
+import { MessageSquare, Users, ExternalLink, Tag, Hash } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 interface TopicDetailModalProps {
   topic: ConversationTopic | null;
@@ -71,21 +72,59 @@ const TopicDetailModal = ({ topic, onClose }: TopicDetailModalProps) => {
     }
   };
 
+  const getMajorThemeColor = (majorTheme: string) => {
+    switch (majorTheme) {
+      case "経営・戦略":
+        return { border: "border-l-chart-1", text: "text-chart-1", bg: "bg-chart-1" };
+      case "販売・市場":
+        return { border: "border-l-chart-2", text: "text-chart-2", bg: "bg-chart-2" };
+      case "人材・育成":
+        return { border: "border-l-chart-3", text: "text-chart-3", bg: "bg-chart-3" };
+      case "品質・事務":
+        return { border: "border-l-chart-4", text: "text-chart-4", bg: "bg-chart-4" };
+      case "関係性・要望":
+        return { border: "border-l-chart-5", text: "text-chart-5", bg: "bg-chart-5" };
+      case "アイスブレイク":
+        return { border: "border-l-blue-500", text: "text-blue-600", bg: "bg-blue-100" };
+      default:
+        return { border: "border-l-gray-300", text: "text-gray-600", bg: "bg-gray-100" };
+    }
+  };
+
   return (
     <Dialog open={!!topic} onOpenChange={onClose}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <div className="space-y-3">
-            <div className="flex items-center gap-2 flex-wrap">
-              <Badge variant="outline" className="text-xs">
+            {/* Major theme indicator with colored dot */}
+            <div className="flex items-center gap-1.5">
+              <div className={cn("h-2 w-2 rounded-full", getMajorThemeColor(topic.majorTheme).bg)} />
+              <span className={cn("text-xs font-medium", getMajorThemeColor(topic.majorTheme).text)}>
                 {topic.majorTheme}
-              </Badge>
-              <Badge variant="outline" className="text-xs">
+              </span>
+            </div>
+            
+            <div className="flex items-center gap-2 flex-wrap">
+              {/* Middle theme - prominent */}
+              <Badge className="bg-primary/10 text-primary border-primary/30 text-sm">
+                <Tag className="h-3 w-3 mr-1" />
                 {topic.middleTheme}
               </Badge>
+              
+              {/* Detail theme - subtle */}
+              {topic.detailTheme && (
+                <Badge variant="outline" className="bg-muted text-muted-foreground text-xs">
+                  <Hash className="h-3 w-3 mr-1" />
+                  {topic.detailTheme}
+                </Badge>
+              )}
+              
+              {/* Priority badge */}
               <Badge variant={getPriorityBadgeVariant(topic.priority)}>
                 優先度: {getPriorityLabel(topic.priority)}
               </Badge>
+              
+              {/* Status badge */}
               {topic.status && (
                 <Badge variant="secondary" className="text-xs">
                   {topic.status}

@@ -2,3 +2,6 @@ project_id = "bmftkgtxiacodwtgboiv"
 
 [functions.generate-topics]
 verify_jwt = false
+
+[functions.analyze-hearing-themes]
+verify_jwt = false
