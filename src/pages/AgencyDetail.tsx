@@ -1,82 +1,81 @@
-import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, User } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { mockAgencies } from "@/data/mockData";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ConversationTopics from "@/components/ConversationTopics";
 import AgencySummary from "@/components/AgencySummary";
 import HearingHistoryView from "@/components/HearingHistoryView";
+import { AgencyInfo } from "@/components/AgencyInfo";
+import { useAgency } from "@/hooks/useAgencies";
 
 const AgencyDetail = () => {
-  const { id } = useParams();
+  const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState("topics");
+  const { data: agency, isLoading } = useAgency(id || "");
 
-  const agency = mockAgencies.find((a) => a.id === id);
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background p-8">
+        <div>読み込み中...</div>
+      </div>
+    );
+  }
 
   if (!agency) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <p className="text-muted-foreground">代理店が見つかりません</p>
+      <div className="min-h-screen bg-background p-8">
+        <div>代理店が見つかりませんでした</div>
       </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card px-6 py-4">
-        <div className="mx-auto max-w-6xl">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => navigate("/")}
-              >
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-              <div className="flex items-center gap-3">
-                <Avatar>
-                  <AvatarImage src={agency.avatarUrl} />
-                  <AvatarFallback className="bg-accent text-accent-foreground">
-                    <User className="h-5 w-5" />
-                  </AvatarFallback>
-                </Avatar>
-                <div>
-                  <h1 className="text-xl font-bold text-foreground">
-                    {agency.name}
-                  </h1>
-                  <p className="text-sm text-muted-foreground">
-                    {agency.managerName}
-                  </p>
-                </div>
-              </div>
-            </div>
+      <div className="container mx-auto p-4 md:p-8">
+        <Button
+          variant="ghost"
+          className="mb-6"
+          onClick={() => navigate("/")}
+        >
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          代理店一覧に戻る
+        </Button>
+
+        <div className="flex items-center gap-6 mb-8">
+          <Avatar className="h-24 w-24">
+            <AvatarImage src={agency.avatarUrl} alt={agency.name} />
+            <AvatarFallback>{agency.name[0]}</AvatarFallback>
+          </Avatar>
+          <div>
+            <h1 className="text-3xl font-bold mb-2">{agency.name}</h1>
+            <p className="text-xl text-muted-foreground">
+              担当部長：{agency.managerName}
+            </p>
           </div>
         </div>
-      </header>
 
-      <main className="mx-auto max-w-6xl px-6 py-8">
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="mb-6">
-            <TabsTrigger value="topics">代理店サポート テーマ一覧</TabsTrigger>
-            <TabsTrigger value="summary">代理店概況</TabsTrigger>
+        <Tabs defaultValue="topics" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="topics">会話トピック</TabsTrigger>
+            <TabsTrigger value="info">代理店情報</TabsTrigger>
+            <TabsTrigger value="summary">代理店サマリ</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="topics">
-            <ConversationTopics />
+          <TabsContent value="topics" className="space-y-6">
+            <ConversationTopics agencyId={agency.id} />
           </TabsContent>
 
-          <TabsContent value="summary">
-            <div className="space-y-6">
-              <AgencySummary />
-              <HearingHistoryView />
-            </div>
+          <TabsContent value="info" className="space-y-6">
+            <AgencyInfo agency={agency} />
+          </TabsContent>
+
+          <TabsContent value="summary" className="space-y-6">
+            <AgencySummary agencyId={agency.id} />
+            <HearingHistoryView agencyId={agency.id} />
           </TabsContent>
         </Tabs>
-      </main>
+      </div>
     </div>
   );
 };

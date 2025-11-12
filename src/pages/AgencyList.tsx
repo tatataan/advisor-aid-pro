@@ -5,11 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AlertCircle, ChevronRight, User } from "lucide-react";
 import { mockAgencies } from "@/data/mockData";
+import { useAgencies } from "@/hooks/useAgencies";
 import { Agency } from "@/types";
 
 const AgencyList = () => {
   const navigate = useNavigate();
-  const [agencies] = useState<Agency[]>(mockAgencies);
+  const { data: agenciesFromDB, isLoading } = useAgencies();
+  const agencies = agenciesFromDB && agenciesFromDB.length > 0 ? agenciesFromDB : mockAgencies;
 
   const getAlertBadgeVariant = (status: string) => {
     switch (status) {
@@ -52,7 +54,10 @@ const AgencyList = () => {
         </div>
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {agencies.map((agency) => (
+          {isLoading ? (
+            <div className="col-span-full text-center py-8">読み込み中...</div>
+          ) : (
+            agencies.map((agency) => (
             <Card
               key={agency.id}
               className="cursor-pointer transition-all hover:shadow-lg hover:border-primary/50"
@@ -103,7 +108,8 @@ const AgencyList = () => {
                 )}
               </CardContent>
             </Card>
-          ))}
+            ))
+          )}
         </div>
       </main>
     </div>

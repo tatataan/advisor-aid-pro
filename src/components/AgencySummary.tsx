@@ -19,7 +19,11 @@ import {
   Legend,
 } from "recharts";
 
-const AgencySummary = () => {
+interface AgencySummaryProps {
+  agencyId: string;
+}
+
+const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
   const getStatusConfig = (
     status: AgencyStatus
   ): { icon: any; label: string; color: string; variant: any } => {

@@ -14,6 +14,63 @@ export type Database = {
   }
   public: {
     Tables: {
+      agencies: {
+        Row: {
+          annual_anp: number | null
+          annual_contracts: number | null
+          avatar_url: string | null
+          average_age: number | null
+          average_tenure: number | null
+          business_type: string | null
+          created_at: string
+          family_structure: string | null
+          hobbies: string[] | null
+          id: string
+          local_topics: string[] | null
+          main_products: string[] | null
+          manager_name: string
+          name: string
+          staff_count: number | null
+          updated_at: string
+        }
+        Insert: {
+          annual_anp?: number | null
+          annual_contracts?: number | null
+          avatar_url?: string | null
+          average_age?: number | null
+          average_tenure?: number | null
+          business_type?: string | null
+          created_at?: string
+          family_structure?: string | null
+          hobbies?: string[] | null
+          id: string
+          local_topics?: string[] | null
+          main_products?: string[] | null
+          manager_name: string
+          name: string
+          staff_count?: number | null
+          updated_at?: string
+        }
+        Update: {
+          annual_anp?: number | null
+          annual_contracts?: number | null
+          avatar_url?: string | null
+          average_age?: number | null
+          average_tenure?: number | null
+          business_type?: string | null
+          created_at?: string
+          family_structure?: string | null
+          hobbies?: string[] | null
+          id?: string
+          local_topics?: string[] | null
+          main_products?: string[] | null
+          manager_name?: string
+          name?: string
+          staff_count?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       agency_topics: {
         Row: {
           agency_id: string
@@ -65,7 +122,7 @@ export type Database = {
           recruiter_script: string | null
           reference_links: Json
           status: string
-          theme_id: string | null
+          theme_ids: string[] | null
           title: string
           updated_at: string
         }
@@ -81,7 +138,7 @@ export type Database = {
           recruiter_script?: string | null
           reference_links?: Json
           status?: string
-          theme_id?: string | null
+          theme_ids?: string[] | null
           title: string
           updated_at?: string
         }
@@ -97,19 +154,11 @@ export type Database = {
           recruiter_script?: string | null
           reference_links?: Json
           status?: string
-          theme_id?: string | null
+          theme_ids?: string[] | null
           title?: string
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "conversation_topics_theme_id_fkey"
-            columns: ["theme_id"]
-            isOneToOne: false
-            referencedRelation: "themes"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       hearing_history: {
         Row: {

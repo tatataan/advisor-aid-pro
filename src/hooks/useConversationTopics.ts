@@ -16,11 +16,11 @@ export const useConversationTopics = (agencyId: string) => {
 
       const topics: ConversationTopic[] = topicsData.map((topic: any) => ({
         id: topic.id,
-        themeId: topic.theme_id,
+        themeIds: topic.theme_ids || [],
         agencyId: topic.agency_id,
-        majorTheme: topic.themes.major_theme,
-        middleTheme: topic.themes.middle_theme,
-        detailTheme: topic.themes.detail_theme,
+        majorTheme: topic.themes?.major_theme || "",
+        middleTheme: topic.themes?.middle_theme || "",
+        detailTheme: topic.themes?.detail_theme || "",
         title: topic.title,
         background: topic.background,
         managerScript: topic.manager_script,

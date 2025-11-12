@@ -6,13 +6,15 @@ import { AlertCircle } from "lucide-react";
 import TopicDetailModal from "./TopicDetailModal";
 import { ConversationTopic } from "@/types";
 import { useConversationTopics } from "@/hooks/useConversationTopics";
-import { useParams } from "react-router-dom";
 
-const ConversationTopics = () => {
-  const { id: agencyId } = useParams();
+interface ConversationTopicsProps {
+  agencyId: string;
+}
+
+const ConversationTopics = ({ agencyId }: ConversationTopicsProps) => {
   const [sortBy, setSortBy] = useState<"priority" | "category">("priority");
   const [selectedTopic, setSelectedTopic] = useState<ConversationTopic | null>(null);
-  const { data: topics = [], isLoading } = useConversationTopics(agencyId || "1");
+  const { data: topics = [], isLoading } = useConversationTopics(agencyId);
 
   const getPriorityBadgeVariant = (priority: string) => {
     switch (priority) {

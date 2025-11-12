@@ -17,6 +17,25 @@ export interface Agency {
   managerName: string;
   avatarUrl?: string;
   alerts: Alert[];
+  
+  // Staff information
+  staffCount?: number;
+  averageAge?: number;
+  averageTenure?: number;
+  
+  // Business information
+  businessType?: string;
+  mainProducts?: string[];
+  annualAnp?: number;
+  annualContracts?: number;
+  
+  // Personal information for icebreaker
+  hobbies?: string[];
+  familyStructure?: string;
+  localTopics?: string[];
+  
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Alert {
@@ -41,7 +60,7 @@ export interface ThemeMaster {
 // 会話トピック（UIで使用）
 export interface ConversationTopic {
   id: string;
-  themeId: string;
+  themeIds: string[];
   agencyId: string;
   majorTheme: MajorTheme;
   middleTheme: string;

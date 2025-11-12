@@ -6,12 +6,14 @@ import { Plus, Edit } from "lucide-react";
 import { HearingHistory, MajorTheme } from "@/types";
 import StatusUpdateModal from "./StatusUpdateModal";
 import { useHearingHistory } from "@/hooks/useHearingHistory";
-import { useParams } from "react-router-dom";
 
-const HearingHistoryView = () => {
-  const { id } = useParams();
+interface HearingHistoryViewProps {
+  agencyId: string;
+}
+
+const HearingHistoryView = ({ agencyId }: HearingHistoryViewProps) => {
   const [showStatusModal, setShowStatusModal] = useState(false);
-  const { data: historyData = [], isLoading } = useHearingHistory(id || "");
+  const { data: historyData = [], isLoading } = useHearingHistory(agencyId);
 
   const getMajorThemeColor = (majorTheme: MajorTheme) => {
     switch (majorTheme) {
