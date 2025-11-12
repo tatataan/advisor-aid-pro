@@ -17,36 +17,49 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    console.log("Starting topic generation...");
+    // Create a ReadableStream for SSE progress updates
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream({
+      async start(controller) {
+        const sendProgress = (message: string) => {
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ message })}\n\n`));
+        };
 
-    // Get all themes
-    const { data: themes, error: themesError } = await supabase
-      .from("themes")
-      .select("*");
+        try {
+          sendProgress("トピック生成を開始しています...");
+          console.log("Starting topic generation...");
 
-    if (themesError) throw themesError;
-    console.log(`Loaded ${themes.length} themes`);
+          // Get all themes
+          const { data: themes, error: themesError } = await supabase
+            .from("themes")
+            .select("*");
 
-    // Get all agencies
-    const { data: agencies, error: agenciesError } = await supabase
-      .from("agencies")
-      .select("*");
+          if (themesError) throw themesError;
+          sendProgress(`${themes.length}件のテーマを読み込みました`);
+          console.log(`Loaded ${themes.length} themes`);
 
-    if (agenciesError) throw agenciesError;
-    console.log(`Loaded ${agencies.length} agencies`);
+          // Get all agencies
+          const { data: agencies, error: agenciesError } = await supabase
+            .from("agencies")
+            .select("*");
 
-    // Get all hearing history
-    const { data: hearingHistory, error: hearingError } = await supabase
-      .from("hearing_history")
-      .select("*");
+          if (agenciesError) throw agenciesError;
+          sendProgress(`${agencies.length}件の代理店を読み込みました`);
+          console.log(`Loaded ${agencies.length} agencies`);
 
-    if (hearingError) throw hearingError;
-    console.log(`Loaded ${hearingHistory.length} hearing history entries`);
+          // Get all hearing history
+          const { data: hearingHistory, error: hearingError } = await supabase
+            .from("hearing_history")
+            .select("*");
 
-    const topicsToInsert: any[] = [];
+          if (hearingError) throw hearingError;
+          console.log(`Loaded ${hearingHistory.length} hearing history entries`);
 
-    for (const agency of agencies) {
-      console.log(`Processing agency: ${agency.name}`);
+          const topicsToInsert: any[] = [];
+
+          for (const agency of agencies) {
+            sendProgress(`${agency.name}を処理中...`);
+            console.log(`Processing agency: ${agency.name}`);
       
       // Get hearing history for this agency
       const agencyHearings = hearingHistory.filter(h => h.agency_id === agency.id);
@@ -262,24 +275,26 @@ Generate ${icebreakerThemes.length} personalized topics, one for each theme. Mak
             });
           }
         }
-      }
-    }
+          }
+        }
 
-    console.log(`Generated ${topicsToInsert.length} topics. Starting AI analysis...`);
+          sendProgress(`${topicsToInsert.length}件のトピックを生成しました。AI分析を開始しています...`);
+          console.log(`Generated ${topicsToInsert.length} topics. Starting AI analysis...`);
 
-    // AI-powered priority assignment
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) {
-      console.error("LOVABLE_API_KEY not configured");
-      throw new Error("AI analysis not available");
-    }
+          // AI-powered priority assignment
+          const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+          if (!LOVABLE_API_KEY) {
+            console.error("LOVABLE_API_KEY not configured");
+            throw new Error("AI analysis not available");
+          }
 
-    // Separate ice-breaking from business topics
-    const themesData = themes;
-    const businessTopics = topicsToInsert.filter(t => t.major_theme !== 'アイスブレイク');
-    const iceBreakingTopics = topicsToInsert.filter(t => t.major_theme === 'アイスブレイク');
+          // Separate ice-breaking from business topics
+          const themesData = themes;
+          const businessTopics = topicsToInsert.filter(t => t.major_theme !== 'アイスブレイク');
+          const iceBreakingTopics = topicsToInsert.filter(t => t.major_theme === 'アイスブレイク');
 
-    console.log(`Analyzing ${businessTopics.length} business topics with AI (skipping ${iceBreakingTopics.length} ice-breaking topics)...`);
+          sendProgress(`${businessTopics.length}件のビジネストピックをAI分析中...`);
+          console.log(`Analyzing ${businessTopics.length} business topics with AI (skipping ${iceBreakingTopics.length} ice-breaking topics)...`);
 
     // Analyze topics with AI to get urgency and impact scores
     interface AnalyzedTopic {
@@ -381,9 +396,10 @@ Generate ${icebreakerThemes.length} personalized topics, one for each theme. Mak
           analyzedTopics.push({ urgency: 3, impact: 3, index: i + j });
         }
       }
-    }
+          }
 
-    console.log("AI analysis complete. Assigning priorities...");
+          sendProgress("AI分析が完了しました。優先度を割り当てています...");
+          console.log("AI analysis complete. Assigning priorities...");
 
     // Group topics by agency for per-agency priority constraints
     const topicsByAgency: Record<string, any[]> = {};
@@ -464,26 +480,40 @@ Generate ${icebreakerThemes.length} personalized topics, one for each theme. Mak
         
         finalTopics.push(topic);
       }
-    }
+          }
 
-    console.log(`Inserting ${finalTopics.length} topics with AI-assigned priorities...`);
+          sendProgress(`${finalTopics.length}件のトピックをデータベースに保存しています...`);
+          console.log(`Inserting ${finalTopics.length} topics with AI-assigned priorities...`);
 
-    // Insert all topics
-    const { error: insertError } = await supabase
-      .from("conversation_topics")
-      .insert(finalTopics);
+          // Insert all topics
+          const { error: insertError } = await supabase
+            .from("conversation_topics")
+            .insert(finalTopics);
 
-    if (insertError) throw insertError;
+          if (insertError) throw insertError;
 
-    return new Response(
-      JSON.stringify({
-        success: true,
-        message: `Generated ${finalTopics.length} conversation topics with AI-powered priority assignment for ${agencies.length} agencies`,
-      }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+          const successMessage = `${finalTopics.length}件の会話トピックを生成しました（${agencies.length}件の代理店）`;
+          sendProgress(successMessage);
+          
+          // Send completion signal
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ complete: true, message: successMessage })}\n\n`));
+          controller.close();
+        } catch (error) {
+          console.error("Error:", error);
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: error instanceof Error ? error.message : "Unknown error" })}\n\n`));
+          controller.close();
+        }
       }
-    );
+    });
+
+    return new Response(stream, {
+      headers: {
+        ...corsHeaders,
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache",
+        "Connection": "keep-alive",
+      },
+    });
   } catch (error) {
     console.error("Error:", error);
     return new Response(
