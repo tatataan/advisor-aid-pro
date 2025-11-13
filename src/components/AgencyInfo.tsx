@@ -1,15 +1,36 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Agency } from "@/types";
-import { Building2, Users, TrendingUp, Heart } from "lucide-react";
+import { Building2, Users, Calendar, Heart } from "lucide-react";
 
 interface AgencyInfoProps {
   agency: Agency;
 }
 
 export const AgencyInfo = ({ agency }: AgencyInfoProps) => {
+  const formatLastVisit = (dateString?: string) => {
+    if (!dateString) return "未訪問";
+    const date = new Date(dateString);
+    return `${date.getMonth() + 1}/${date.getDate()}`;
+  };
+
   return (
     <div className="space-y-6">
+      {/* Last Visit Date */}
+      {agency.lastVisitDate && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Calendar className="h-5 w-5" />
+              最終訪問日
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-bold">{formatLastVisit(agency.lastVisitDate)}</p>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Staff Information */}
       <Card>
         <CardHeader>

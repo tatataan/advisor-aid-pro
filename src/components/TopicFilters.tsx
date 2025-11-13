@@ -29,9 +29,9 @@ export const TopicFilters = ({ filters, onFilterChange, availableMajorThemes }: 
   ];
   
   const statuses = [
-    { value: "未着手", label: "未着手" },
-    { value: "進行中", label: "進行中" },
-    { value: "対応済み", label: "対応済み" },
+    { value: "要改善", label: "要改善" },
+    { value: "要確認", label: "要確認" },
+    { value: "順調", label: "順調" },
   ];
   
   const toggleFilter = (category: keyof FilterState, value: string) => {
