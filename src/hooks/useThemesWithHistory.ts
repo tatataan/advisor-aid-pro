@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { HearingHistory, MajorTheme } from "@/types";
 
-export type MiddleThemeStatus = "ヒアリング前" | "良好" | "経過観察" | "要対応";
+export type MiddleThemeStatus = "要確認" | "順調" | "経過観察" | "要改善";
 
 export interface MiddleThemeWithHistory {
   middleTheme: string;
@@ -19,14 +19,14 @@ export interface MajorThemeGroup {
 // Helper function to randomly assign status based on whether history exists
 const assignStatus = (hasHistory: boolean): MiddleThemeStatus => {
   if (!hasHistory) {
-    return "ヒアリング前";
+    return "要確認";
   }
   
-  // Random assignment: 良好 (40%), 経過観察 (30%), 要対応 (30%)
+  // Random assignment: 順調 (40%), 経過観察 (30%), 要改善 (30%)
   const random = Math.random();
-  if (random < 0.4) return "良好";
+  if (random < 0.4) return "順調";
   if (random < 0.7) return "経過観察";
-  return "要対応";
+  return "要改善";
 };
 
 export const useThemesWithHistory = (agencyId: string) => {
