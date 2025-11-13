@@ -5,9 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertCircle, Tag, Hash, Pin } from "lucide-react";
 import TopicDetailModal from "./TopicDetailModal";
-import { ConversationTopic, MajorTheme } from "@/types";
+import { ConversationTopic } from "@/types";
 import { useConversationTopics, useToggleTopicPin, useUpdateTopicStatus } from "@/hooks/useConversationTopics";
-import { cn, sortByMajorThemeOrder, getMajorThemeOrder } from "@/lib/utils";
+import { cn, sortByMajorThemeOrder } from "@/lib/utils";
 import { TopicFilters, FilterState } from "./TopicFilters";
 import { toast } from "sonner";
 import { StatusSelect } from "./StatusSelect";
@@ -28,9 +28,7 @@ const ConversationTopics = ({ agencyId }: ConversationTopicsProps) => {
   const togglePin = useToggleTopicPin();
   const updateStatus = useUpdateTopicStatus();
 
-  const availableMajorThemes = [...new Set(topics.map(t => t.majorTheme))].sort((a, b) => 
-    getMajorThemeOrder(a as MajorTheme) - getMajorThemeOrder(b as MajorTheme)
-  );
+  const availableMajorThemes = [...new Set(topics.map(t => t.majorTheme))].sort();
 
   const getMajorThemeColor = (majorTheme: string) => {
     switch (majorTheme) {
