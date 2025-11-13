@@ -1,15 +1,35 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { User } from "lucide-react";
+import { AlertCircle, ChevronRight, User } from "lucide-react";
 import { mockAgencies } from "@/data/mockData";
 import { useAgencies } from "@/hooks/useAgencies";
 import { GenerateTopicsButton } from "@/components/GenerateTopicsButton";
-import AgencyListItem from "@/components/AgencyListItem";
+import { Agency } from "@/types";
 
 const AgencyList = () => {
   const navigate = useNavigate();
   const { data: agenciesFromDB, isLoading } = useAgencies();
   const agencies = agenciesFromDB && agenciesFromDB.length > 0 ? agenciesFromDB : mockAgencies;
+
+  const getAlertBadgeVariant = (status: string) => {
+    switch (status) {
+      case "要対応":
+        return "destructive";
+      case "経過観察":
+        return "default";
+      case "良好":
+        return "secondary";
+      case "未着手":
+        return "destructive";
+      case "進行中":
+        return "default";
+      default:
+        return "outline";
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -46,11 +66,56 @@ const AgencyList = () => {
             <div className="col-span-full text-center py-8">読み込み中...</div>
           ) : (
             agencies.map((agency) => (
-              <AgencyListItem
-                key={agency.id}
-                agency={agency}
-                onClick={() => navigate(`/agency/${agency.id}`)}
-              />
+            <Card
+              key={agency.id}
+              className="cursor-pointer transition-all hover:shadow-lg hover:border-primary/50"
+              onClick={() => navigate(`/agency/${agency.id}`)}
+            >
+              <CardContent className="p-6">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex-1">
+                    <h3 className="text-lg font-bold text-foreground mb-1">
+                      {agency.name}
+                    </h3>
+                    <p className="text-sm text-muted-foreground flex items-center gap-1">
+                      <User className="h-3 w-3" />
+                      {agency.managerName}
+                    </p>
+                  </div>
+                  <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                </div>
+
+                {agency.alerts.length > 0 && (
+                  <div className="space-y-2">
+                    {agency.alerts.map((alert, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-center gap-2 p-2 bg-destructive/10 rounded-md"
+                      >
+                        <AlertCircle className="h-4 w-4 text-destructive shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium text-foreground truncate">
+                            {alert.category}
+                          </p>
+                          <Badge
+                            variant={getAlertBadgeVariant(alert.status)}
+                            className="text-xs mt-1"
+                          >
+                            {alert.status}
+                          </Badge>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {agency.alerts.length === 0 && (
+                  <div className="text-center py-4">
+                    <p className="text-sm text-muted-foreground">アラートなし</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
             ))
           )}
         </div>

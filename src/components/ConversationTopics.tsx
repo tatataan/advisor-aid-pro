@@ -7,7 +7,7 @@ import { AlertCircle, Tag, Hash, Pin } from "lucide-react";
 import TopicDetailModal from "./TopicDetailModal";
 import { ConversationTopic } from "@/types";
 import { useConversationTopics, useToggleTopicPin, useUpdateTopicStatus } from "@/hooks/useConversationTopics";
-import { cn, sortByMajorThemeOrder } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { TopicFilters, FilterState } from "./TopicFilters";
 import { toast } from "sonner";
 import { StatusSelect } from "./StatusSelect";
@@ -95,7 +95,7 @@ const ConversationTopics = ({ agencyId }: ConversationTopicsProps) => {
     return true;
   });
 
-  // Sort topics with pinned always at top, then by major theme order
+  // Sort topics with pinned always at top
   const sortedTopics = [...filteredTopics].sort((a, b) => {
     // Pinned topics always come first
     if (a.pinned && !b.pinned) return -1;
@@ -106,8 +106,10 @@ const ConversationTopics = ({ agencyId }: ConversationTopicsProps) => {
       const priorityOrder = { high: 0, medium: 1, low: 2 };
       return priorityOrder[a.priority] - priorityOrder[b.priority];
     } else {
-      // Use major theme ordering utility
-      return sortByMajorThemeOrder([a, b]).indexOf(a) === 0 ? -1 : 1;
+      if (a.majorTheme !== b.majorTheme) {
+        return a.majorTheme.localeCompare(b.majorTheme);
+      }
+      return a.middleTheme.localeCompare(b.middleTheme);
     }
   });
 
