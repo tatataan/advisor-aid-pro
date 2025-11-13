@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Alert, MajorTheme } from "@/types";
 
-type MiddleThemeStatus = "ヒアリング前" | "良好" | "経過観察" | "要対応";
+type MiddleThemeStatus = "要確認" | "順調" | "経過観察" | "要改善";
 
 interface MiddleThemeWithHistory {
   middleTheme: string;
@@ -11,16 +11,16 @@ interface MiddleThemeWithHistory {
 }
 
 const assignStatus = (hasHistory: boolean): MiddleThemeStatus => {
-  if (!hasHistory) return "ヒアリング前";
-  const statuses: MiddleThemeStatus[] = ["良好", "経過観察", "要対応"];
+  if (!hasHistory) return "要確認";
+  const statuses: MiddleThemeStatus[] = ["順調", "経過観察", "要改善"];
   return statuses[Math.floor(Math.random() * statuses.length)];
 };
 
 const aggregateMajorThemeStatus = (middleThemes: MiddleThemeWithHistory[]): MiddleThemeStatus => {
-  if (middleThemes.some(mt => mt.status === "要対応")) return "要対応";
+  if (middleThemes.some(mt => mt.status === "要改善")) return "要改善";
   if (middleThemes.some(mt => mt.status === "経過観察")) return "経過観察";
-  if (middleThemes.some(mt => mt.status === "ヒアリング前")) return "ヒアリング前";
-  return "良好";
+  if (middleThemes.some(mt => mt.status === "要確認")) return "要確認";
+  return "順調";
 };
 
 export const useAgencyAlerts = () => {
@@ -79,10 +79,10 @@ export const useAgencyAlerts = () => {
         for (const [majorTheme, middleThemes] of majorThemeGroups.entries()) {
           const aggregatedStatus = aggregateMajorThemeStatus(middleThemes);
           
-          if (aggregatedStatus === "要対応") {
+          if (aggregatedStatus === "要改善") {
             alerts.push({
               category: majorTheme,
-              status: "要対応"
+              status: "要改善"
             });
           }
         }
