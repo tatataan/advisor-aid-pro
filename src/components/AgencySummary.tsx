@@ -158,7 +158,7 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
             <div className="text-center py-8 text-muted-foreground">読み込み中...</div>
           ) : themesData && themesData.length > 0 ? (
             themesData
-              .filter(themeGroup => themeGroup.majorTheme !== "VI. アイスブレイク・リレーション構築")
+              .filter(themeGroup => themeGroup.majorTheme !== "アイスブレイク")
               .map((themeGroup) => (
                 <CollapsibleMajorThemeItem
                   key={themeGroup.majorTheme}

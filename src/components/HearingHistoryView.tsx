@@ -52,7 +52,7 @@ const HearingHistoryView = ({ agencyId }: HearingHistoryViewProps) => {
         return "bg-chart-4/10 text-chart-4 border-chart-4/20";
       case "V. 関係性・要望":
         return "bg-chart-5/10 text-chart-5 border-chart-5/20";
-      case "VI. アイスブレイク・リレーション構築":
+      case "アイスブレイク":
         return "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800/30";
       default:
         return "bg-muted text-muted-foreground";

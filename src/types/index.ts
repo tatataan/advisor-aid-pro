@@ -9,7 +9,7 @@ export type MajorTheme =
   | "III. 人材・育成"
   | "IV. 品質・事務"
   | "V. 関係性・要望"
-  | "VI. アイスブレイク・リレーション構築";
+  | "アイスブレイク";
 
 export interface Agency {
   id: string;
