@@ -55,10 +55,10 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
     status: MiddleThemeStatus
   ): { icon: any; label: string; color: string; variant: any } => {
     switch (status) {
-      case "要改善":
+      case "要対応":
         return {
           icon: AlertCircle,
-          label: "要改善",
+          label: "要対応",
           color: "text-destructive",
           variant: "destructive",
         };
@@ -69,17 +69,17 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
           color: "text-warning",
           variant: "default",
         };
-      case "順調":
+      case "良好":
         return {
           icon: CheckCircle2,
-          label: "順調",
+          label: "良好",
           color: "text-success",
           variant: "secondary",
         };
-      case "要確認":
+      case "ヒアリング前":
         return {
           icon: AlertCircle,
-          label: "要確認",
+          label: "ヒアリング前",
           color: "text-muted-foreground",
           variant: "outline",
         };
@@ -87,10 +87,10 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
   };
 
   const aggregateMajorThemeStatus = (middleThemes: typeof themesData[0]['middleThemes']): MiddleThemeStatus => {
-    if (middleThemes.some(mt => mt.status === "要改善")) return "要改善";
+    if (middleThemes.some(mt => mt.status === "要対応")) return "要対応";
     if (middleThemes.some(mt => mt.status === "経過観察")) return "経過観察";
-    if (middleThemes.some(mt => mt.status === "要確認")) return "要確認";
-    return "順調";
+    if (middleThemes.some(mt => mt.status === "ヒアリング前")) return "ヒアリング前";
+    return "良好";
   };
 
   const CollapsibleMajorThemeItem = ({

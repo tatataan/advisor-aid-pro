@@ -34,16 +34,13 @@ export interface Agency {
   familyStructure?: string;
   localTopics?: string[];
   
-  // Visit information
-  lastVisitDate?: string;
-  
   createdAt?: string;
   updatedAt?: string;
 }
 
 export interface Alert {
   category: string; // MajorTheme value
-  status: "未着手" | "進行中" | "対応済み" | "要改善" | "経過観察" | "順調" | "要確認";
+  status: "未着手" | "進行中" | "対応済み" | "要対応" | "経過観察" | "良好" | "ヒアリング前";
 }
 
 // テーママスター（データベース定義）

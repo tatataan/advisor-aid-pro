@@ -17,12 +17,12 @@ const HearingHistoryView = ({ agencyId }: HearingHistoryViewProps) => {
 
   const getStatusConfig = (status: MiddleThemeStatus) => {
     switch (status) {
-      case "要確認":
+      case "ヒアリング前":
         return { 
           color: "bg-gray-100 text-gray-700 border-gray-300 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700", 
           icon: "📋" 
         };
-      case "順調":
+      case "良好":
         return { 
           color: "bg-green-100 text-green-700 border-green-300 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800", 
           icon: "✅" 
@@ -32,7 +32,7 @@ const HearingHistoryView = ({ agencyId }: HearingHistoryViewProps) => {
           color: "bg-yellow-100 text-yellow-700 border-yellow-300 dark:bg-yellow-900/30 dark:text-yellow-400 dark:border-yellow-800", 
           icon: "⚠️" 
         };
-      case "要改善":
+      case "要対応":
         return { 
           color: "bg-red-100 text-red-700 border-red-300 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800", 
           icon: "🚨" 
