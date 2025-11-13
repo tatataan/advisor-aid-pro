@@ -16,16 +16,36 @@ export interface MajorThemeGroup {
   middleThemes: MiddleThemeWithHistory[];
 }
 
-// Helper function to randomly assign status based on whether history exists
-const assignStatus = (hasHistory: boolean): MiddleThemeStatus => {
+// Simple hash function for deterministic pseudo-random values
+const simpleHash = (str: string): number => {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash; // Convert to 32bit integer
+  }
+  return Math.abs(hash);
+};
+
+// Helper function to deterministically assign status based on agency, theme, and history
+const assignStatus = (
+  agencyId: string,
+  majorTheme: string,
+  middleTheme: string,
+  hasHistory: boolean
+): MiddleThemeStatus => {
+  // Create a deterministic seed from the combination
+  const seed = simpleHash(`${agencyId}-${majorTheme}-${middleTheme}`);
+  const random = (seed % 100) / 100; // Normalize to 0-1 range
+  
   if (!hasHistory) {
-    return "要確認";
+    // No history: 要確認 (40%) or 要改善 (60%)
+    return random < 0.4 ? "要確認" : "要改善";
   }
   
-  // Random assignment: 順調 (40%), 経過観察 (30%), 要改善 (30%)
-  const random = Math.random();
+  // Has history: 順調 (40%), 経過観察 (35%), 要改善 (25%)
   if (random < 0.4) return "順調";
-  if (random < 0.7) return "経過観察";
+  if (random < 0.75) return "経過観察";
   return "要改善";
 };
 
@@ -74,7 +94,7 @@ export const useThemesWithHistory = (agencyId: string) => {
 
           middleThemeMap.set(middleTheme, {
             middleTheme,
-            status: assignStatus(hasHistory),
+            status: assignStatus(agencyId, majorTheme, middleTheme, hasHistory),
             historyItems,
             hasHistory,
           });

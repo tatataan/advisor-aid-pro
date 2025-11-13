@@ -32,6 +32,7 @@ export const useAgencies = () => {
         hobbies: agency.hobbies || [],
         familyStructure: agency.family_structure,
         localTopics: agency.local_topics || [],
+        lastVisitDate: agency.last_visit_date,
         createdAt: agency.created_at,
         updatedAt: agency.updated_at,
       }));
@@ -71,6 +72,7 @@ export const useAgency = (agencyId: string) => {
         hobbies: data.hobbies || [],
         familyStructure: data.family_structure,
         localTopics: data.local_topics || [],
+        lastVisitDate: data.last_visit_date,
         createdAt: data.created_at,
         updatedAt: data.updated_at,
       };
