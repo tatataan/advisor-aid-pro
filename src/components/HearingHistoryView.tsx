@@ -14,6 +14,9 @@ interface HearingHistoryViewProps {
 const HearingHistoryView = ({ agencyId }: HearingHistoryViewProps) => {
   const [showStatusModal, setShowStatusModal] = useState(false);
   const { data: themesData = [], isLoading } = useThemesWithHistory(agencyId);
+  
+  // Filter out アイスブレイク from display
+  const filteredThemesData = themesData.filter(group => group.majorTheme !== "アイスブレイク");
 
   const getStatusConfig = (status: MiddleThemeStatus) => {
     switch (status) {
@@ -85,12 +88,12 @@ const HearingHistoryView = ({ agencyId }: HearingHistoryViewProps) => {
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
-          {themesData.length === 0 ? (
+          {filteredThemesData.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-8">
               テーマ情報がありません
             </p>
           ) : (
-            themesData.map((majorThemeGroup) => (
+            filteredThemesData.map((majorThemeGroup) => (
               <div key={majorThemeGroup.majorTheme} className="space-y-4">
                 <div className="flex items-center gap-2">
                   <Badge className={getMajorThemeColor(majorThemeGroup.majorTheme)} variant="outline">
