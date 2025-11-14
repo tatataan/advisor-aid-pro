@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Alert, MajorTheme } from "@/types";
+import { toDisplayTheme } from "@/lib/utils";
 
 type MiddleThemeStatus = "ヒアリング前" | "良好" | "経過観察" | "要対応";
 
@@ -52,7 +53,8 @@ export const useAgencyAlerts = () => {
         const majorThemeGroups = new Map<MajorTheme, MiddleThemeWithHistory[]>();
 
         for (const theme of themes) {
-          const majorTheme = theme.major_theme as MajorTheme;
+          // Convert DB value to display value
+          const majorTheme = toDisplayTheme(theme.major_theme);
           
           if (!majorThemeGroups.has(majorTheme)) {
             majorThemeGroups.set(majorTheme, []);
