@@ -2,7 +2,16 @@ export type AgencyStatus = "critical" | "warning" | "good";
 export type Priority = "high" | "medium" | "low";
 export type TopicCategory = "business_plan" | "organization" | "operations" | "industry" | "region" | "icebreaker";
 
-// 大テーマの型
+// Database type (values stored in DB without Roman numerals)
+export type MajorThemeDb = 
+  | "経営・戦略"
+  | "販売・市場"
+  | "人材・育成"
+  | "品質・事務"
+  | "関係性・要望"
+  | "アイスブレイク";
+
+// Display type (UI-friendly with Roman numerals)
 export type MajorTheme = 
   | "I. 経営・戦略"
   | "II. 販売・市場"

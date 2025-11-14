@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { HearingHistory, MajorTheme } from "@/types";
+import { toDisplayTheme } from "@/lib/utils";
 
 export type MiddleThemeStatus = "ヒアリング前" | "良好" | "経過観察" | "要対応";
 
@@ -55,7 +56,8 @@ export const useThemesWithHistory = (agencyId: string) => {
       const majorThemeMap = new Map<MajorTheme, Map<string, MiddleThemeWithHistory>>();
 
       themes?.forEach((theme) => {
-        const majorTheme = theme.major_theme as MajorTheme;
+        // Convert DB value to display value
+        const majorTheme = toDisplayTheme(theme.major_theme);
         const middleTheme = theme.middle_theme;
 
         if (!majorThemeMap.has(majorTheme)) {
@@ -65,9 +67,9 @@ export const useThemesWithHistory = (agencyId: string) => {
         const middleThemeMap = majorThemeMap.get(majorTheme)!;
         
         if (!middleThemeMap.has(middleTheme)) {
-          // Find all hearing history for this middle theme
+          // Find all hearing history for this middle theme (compare with DB values)
           const historyItems = (history || []).filter(
-            (h) => h.major_theme === majorTheme && h.middle_theme === middleTheme
+            (h) => h.major_theme === theme.major_theme && h.middle_theme === middleTheme
           ) as HearingHistory[];
 
           const hasHistory = historyItems.length > 0;
