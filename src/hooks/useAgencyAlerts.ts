@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Alert, MajorTheme } from "@/types";
-import { toDisplayTheme } from "@/lib/utils";
+import { toDisplayTheme, MAJOR_THEME_ORDER } from "@/lib/utils";
 
 type MiddleThemeStatus = "ヒアリング前" | "良好" | "経過観察" | "要対応";
 
@@ -75,19 +75,27 @@ export const useAgencyAlerts = () => {
           });
         }
 
-        // Calculate alerts (major themes with "要対応" status)
+        // Calculate alerts for all major themes (excluding アイスブレイク)
         const alerts: Alert[] = [];
         
         for (const [majorTheme, middleThemes] of majorThemeGroups.entries()) {
           const aggregatedStatus = aggregateMajorThemeStatus(middleThemes);
           
-          if (aggregatedStatus === "要対応") {
+          // Exclude アイスブレイク from agency cards
+          if (majorTheme !== "アイスブレイク") {
             alerts.push({
               category: majorTheme,
-              status: "要対応"
+              status: aggregatedStatus
             });
           }
         }
+
+        // Sort alerts by MAJOR_THEME_ORDER
+        alerts.sort((a, b) => {
+          const indexA = MAJOR_THEME_ORDER.indexOf(a.category as MajorTheme);
+          const indexB = MAJOR_THEME_ORDER.indexOf(b.category as MajorTheme);
+          return indexA - indexB;
+        });
 
         agencyAlertsMap.set(agencyId, alerts);
       }

@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { AlertCircle, ChevronRight, User } from "lucide-react";
+import { AlertCircle, ChevronRight, User, CheckCircle2, Clock, AlertTriangle } from "lucide-react";
 import { mockAgencies } from "@/data/mockData";
 import { useAgencies } from "@/hooks/useAgencies";
 import { GenerateTopicsButton } from "@/components/GenerateTopicsButton";
@@ -14,20 +14,44 @@ const AgencyList = () => {
   const { data: agenciesFromDB, isLoading } = useAgencies();
   const agencies = agenciesFromDB && agenciesFromDB.length > 0 ? agenciesFromDB : mockAgencies;
 
-  const getAlertBadgeVariant = (status: string) => {
+  const getStatusConfig = (status: string) => {
     switch (status) {
       case "要対応":
-        return "destructive";
+        return {
+          icon: AlertCircle,
+          variant: "destructive" as const,
+          bgClass: "bg-destructive/10",
+          textClass: "text-destructive"
+        };
       case "経過観察":
-        return "default";
+        return {
+          icon: AlertTriangle,
+          variant: "default" as const,
+          bgClass: "bg-amber-50 dark:bg-amber-900/20",
+          textClass: "text-amber-700 dark:text-amber-400"
+        };
       case "良好":
-        return "secondary";
-      case "未着手":
-        return "destructive";
-      case "進行中":
-        return "default";
+        return {
+          icon: CheckCircle2,
+          variant: "outline" as const,
+          bgClass: "bg-green-50 dark:bg-green-900/20",
+          textClass: "text-green-700 dark:text-green-400",
+          badgeClass: "bg-green-100 text-green-700 border-green-300 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800"
+        };
+      case "ヒアリング前":
+        return {
+          icon: Clock,
+          variant: "outline" as const,
+          bgClass: "bg-gray-50 dark:bg-gray-800/20",
+          textClass: "text-muted-foreground"
+        };
       default:
-        return "outline";
+        return {
+          icon: AlertCircle,
+          variant: "outline" as const,
+          bgClass: "bg-muted/50",
+          textClass: "text-muted-foreground"
+        };
     }
   };
 
@@ -85,35 +109,32 @@ const AgencyList = () => {
                   <ChevronRight className="h-5 w-5 text-muted-foreground" />
                 </div>
 
-                {agency.alerts.length > 0 && (
-                  <div className="space-y-2">
-                    {agency.alerts.map((alert, idx) => (
+                <div className="space-y-2">
+                  {agency.alerts.map((alert, idx) => {
+                    const config = getStatusConfig(alert.status);
+                    const Icon = config.icon;
+                    
+                    return (
                       <div
                         key={idx}
-                        className="flex items-center gap-2 p-2 bg-destructive/10 rounded-md"
+                        className={`flex items-center gap-2 p-2 rounded-md ${config.bgClass}`}
                       >
-                        <AlertCircle className="h-4 w-4 text-destructive shrink-0" />
+                        <Icon className={`h-4 w-4 ${config.textClass} shrink-0`} />
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-medium text-foreground truncate">
                             {alert.category}
                           </p>
                           <Badge
-                            variant={getAlertBadgeVariant(alert.status)}
-                            className="text-xs mt-1"
+                            variant={config.variant}
+                            className={`text-xs mt-1 ${config.badgeClass || ""}`}
                           >
                             {alert.status}
                           </Badge>
                         </div>
                       </div>
-                    ))}
-                  </div>
-                )}
-
-                {agency.alerts.length === 0 && (
-                  <div className="text-center py-4">
-                    <p className="text-sm text-muted-foreground">アラートなし</p>
-                  </div>
-                )}
+                    );
+                  })}
+                </div>
               </CardContent>
             </Card>
             ))
