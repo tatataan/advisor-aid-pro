@@ -74,7 +74,7 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
           icon: CheckCircle2,
           label: "良好",
           color: "text-success",
-          variant: "secondary",
+          variant: "outline",
         };
       case "ヒアリング前":
         return {
@@ -118,7 +118,12 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
               <Icon className={`h-5 w-5 ${config.color}`} />
               <span className="font-medium text-foreground">{majorTheme}</span>
             </div>
-            <Badge variant={config.variant}>{config.label}</Badge>
+            <Badge 
+              variant={config.variant}
+              className={aggregatedStatus === "良好" ? "bg-green-100 text-green-700 border-green-300 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800" : ""}
+            >
+              {config.label}
+            </Badge>
           </div>
         </CollapsibleTrigger>
         <CollapsibleContent>
@@ -135,7 +140,10 @@ const AgencySummary = ({ agencyId }: AgencySummaryProps) => {
                     <MTIcon className={`h-4 w-4 ${mtConfig.color}`} />
                     <span className="text-sm text-foreground">{middleTheme.middleTheme}</span>
                   </div>
-                  <Badge variant={mtConfig.variant} className="text-xs">
+                  <Badge 
+                    variant={mtConfig.variant} 
+                    className={`text-xs ${middleTheme.status === "良好" ? "bg-green-100 text-green-700 border-green-300 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800" : ""}`}
+                  >
                     {mtConfig.label}
                   </Badge>
                 </div>
