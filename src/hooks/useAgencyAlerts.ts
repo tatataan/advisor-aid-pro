@@ -11,10 +11,21 @@ interface MiddleThemeWithHistory {
   hasHistory: boolean;
 }
 
-const assignStatus = (hasHistory: boolean): MiddleThemeStatus => {
+const hashString = (str: string): number => {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash;
+  }
+  return Math.abs(hash);
+};
+
+const assignStatus = (middleTheme: string, hasHistory: boolean): MiddleThemeStatus => {
   if (!hasHistory) return "ヒアリング前";
   const statuses: MiddleThemeStatus[] = ["良好", "経過観察", "要対応"];
-  return statuses[Math.floor(Math.random() * statuses.length)];
+  const hash = hashString(middleTheme);
+  return statuses[hash % statuses.length];
 };
 
 const aggregateMajorThemeStatus = (middleThemes: MiddleThemeWithHistory[]): MiddleThemeStatus => {
@@ -66,7 +77,7 @@ export const useAgencyAlerts = () => {
                  h.middle_theme === theme.middle_theme
           );
 
-          const status = assignStatus(hasHistory);
+          const status = assignStatus(theme.middle_theme, hasHistory);
 
           majorThemeGroups.get(majorTheme)!.push({
             middleTheme: theme.middle_theme,
