@@ -51,7 +51,7 @@ const AgencyDetail = () => {
           <div>
             <h1 className="text-3xl font-bold mb-2">{agency.name}</h1>
             <p className="text-xl text-muted-foreground">
-              担当部長：{agency.managerName}
+              代理店経営者：{agency.managerName}
             </p>
           </div>
         </div>
