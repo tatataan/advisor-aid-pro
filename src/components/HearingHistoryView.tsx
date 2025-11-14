@@ -42,15 +42,15 @@ const HearingHistoryView = ({ agencyId }: HearingHistoryViewProps) => {
 
   const getMajorThemeColor = (majorTheme: MajorTheme) => {
     switch (majorTheme) {
-      case "I. 経営・戦略":
+      case "経営・戦略":
         return "bg-chart-1/10 text-chart-1 border-chart-1/20";
-      case "II. 販売・市場":
+      case "販売・市場":
         return "bg-chart-2/10 text-chart-2 border-chart-2/20";
-      case "III. 人材・育成":
+      case "人材・育成":
         return "bg-chart-3/10 text-chart-3 border-chart-3/20";
-      case "IV. 品質・事務":
+      case "品質・事務":
         return "bg-chart-4/10 text-chart-4 border-chart-4/20";
-      case "V. 関係性・要望":
+      case "関係性・要望":
         return "bg-chart-5/10 text-chart-5 border-chart-5/20";
       case "アイスブレイク":
         return "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800/30";
