@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { HearingHistory, MajorTheme } from "@/types";
-import { toDisplayTheme } from "@/lib/utils";
+import { toDisplayTheme, sortByMajorThemeOrder } from "@/lib/utils";
 
 export type MiddleThemeStatus = "ヒアリング前" | "良好" | "経過観察" | "要対応";
 
@@ -99,7 +99,8 @@ export const useThemesWithHistory = (agencyId: string) => {
         });
       });
 
-      return result;
+      // Sort by major theme order before returning
+      return sortByMajorThemeOrder(result);
     },
   });
 };
