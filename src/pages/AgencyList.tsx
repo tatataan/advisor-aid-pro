@@ -78,12 +78,12 @@ const AgencyList = () => {
       </header>
 
       <main className="mx-auto max-w-6xl px-6 py-8">
-        <div className="mb-6 flex items-center justify-between">
+        <div className="mb-6">
           <p className="text-sm text-muted-foreground">
             担当する代理店: {agencies.length}件
           </p>
-          <GenerateTopicsButton />
         </div>
+        <GenerateTopicsButton />
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {isLoading ? (
