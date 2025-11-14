@@ -7,7 +7,7 @@ import { AlertCircle, Tag, Hash, Pin } from "lucide-react";
 import TopicDetailModal from "./TopicDetailModal";
 import { ConversationTopic } from "@/types";
 import { useConversationTopics, useToggleTopicPin, useUpdateTopicStatus } from "@/hooks/useConversationTopics";
-import { cn } from "@/lib/utils";
+import { cn, MAJOR_THEME_ORDER } from "@/lib/utils";
 import { TopicFilters, FilterState } from "./TopicFilters";
 import { toast } from "sonner";
 import { StatusSelect } from "./StatusSelect";
@@ -28,7 +28,11 @@ const ConversationTopics = ({ agencyId }: ConversationTopicsProps) => {
   const togglePin = useToggleTopicPin();
   const updateStatus = useUpdateTopicStatus();
 
-  const availableMajorThemes = [...new Set(topics.map(t => t.majorTheme))].sort();
+  const availableMajorThemes = [...new Set(topics.map(t => t.majorTheme))].sort((a, b) => {
+    const indexA = MAJOR_THEME_ORDER.indexOf(a as any);
+    const indexB = MAJOR_THEME_ORDER.indexOf(b as any);
+    return indexA - indexB;
+  });
 
   const getMajorThemeColor = (majorTheme: string) => {
     switch (majorTheme) {
@@ -107,7 +111,9 @@ const ConversationTopics = ({ agencyId }: ConversationTopicsProps) => {
       return priorityOrder[a.priority] - priorityOrder[b.priority];
     } else {
       if (a.majorTheme !== b.majorTheme) {
-        return a.majorTheme.localeCompare(b.majorTheme);
+        const indexA = MAJOR_THEME_ORDER.indexOf(a.majorTheme as any);
+        const indexB = MAJOR_THEME_ORDER.indexOf(b.majorTheme as any);
+        return indexA - indexB;
       }
       return a.middleTheme.localeCompare(b.middleTheme);
     }
