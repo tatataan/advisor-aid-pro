@@ -26,6 +26,7 @@ export type Database = {
           family_structure: string | null
           hobbies: string[] | null
           id: string
+          last_visit_date: string | null
           local_topics: string[] | null
           main_products: string[] | null
           manager_name: string
@@ -44,6 +45,7 @@ export type Database = {
           family_structure?: string | null
           hobbies?: string[] | null
           id: string
+          last_visit_date?: string | null
           local_topics?: string[] | null
           main_products?: string[] | null
           manager_name: string
@@ -62,6 +64,7 @@ export type Database = {
           family_structure?: string | null
           hobbies?: string[] | null
           id?: string
+          last_visit_date?: string | null
           local_topics?: string[] | null
           main_products?: string[] | null
           manager_name?: string
