@@ -8,6 +8,12 @@ import { mockAgencies } from "@/data/mockData";
 import { useAgencies } from "@/hooks/useAgencies";
 import { GenerateTopicsButton } from "@/components/GenerateTopicsButton";
 import { Agency } from "@/types";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 
 const AgencyList = () => {
   const navigate = useNavigate();
@@ -83,7 +89,17 @@ const AgencyList = () => {
             担当する代理店: {agencies.length}件
           </p>
         </div>
-        <GenerateTopicsButton />
+
+        <Accordion type="single" collapsible className="mb-6 w-full max-w-md">
+          <AccordionItem value="dev-tools" className="border rounded-lg px-4">
+            <AccordionTrigger className="text-sm text-muted-foreground hover:no-underline">
+              開発ツール
+            </AccordionTrigger>
+            <AccordionContent>
+              <GenerateTopicsButton />
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {isLoading ? (
