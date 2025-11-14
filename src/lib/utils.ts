@@ -15,8 +15,8 @@ export function toDisplayTheme(dbValue: string): MajorTheme {
 export const MAJOR_THEME_ORDER: MajorTheme[] = [
   "経営・戦略",
   "販売・市場",
-  "人材・育成",
   "品質・事務",
+  "人材・育成",
   "関係性・要望",
   "アイスブレイク",
 ];
