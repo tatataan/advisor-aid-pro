@@ -1,8 +1,13 @@
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Loader2, Wrench } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 export const GenerateTopicsButton = () => {
   const [isGenerating, setIsGenerating] = useState(false);
@@ -77,35 +82,30 @@ export const GenerateTopicsButton = () => {
   };
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-2">
-        <Button
-          onClick={handleGenerate}
-          disabled={isGenerating}
-          variant="outline"
-          className="gap-2 border-dashed border-2 border-yellow-500 text-yellow-700 hover:bg-yellow-50 hover:text-yellow-800 dark:border-yellow-600 dark:text-yellow-500 dark:hover:bg-yellow-950 dark:hover:text-yellow-400"
-        >
-          {isGenerating ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              生成中...
-            </>
-          ) : (
-            <>
-              <Wrench className="h-4 w-4" />
-              代理店サポートテーマを生成
-            </>
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            onClick={handleGenerate}
+            disabled={isGenerating}
+            size="icon"
+            variant="ghost"
+            className="fixed bottom-4 right-4 h-9 w-9 rounded-full bg-yellow-100/80 hover:bg-yellow-200 dark:bg-yellow-900/30 dark:hover:bg-yellow-900/50 border border-yellow-500/50 shadow-sm opacity-50 hover:opacity-100 transition-opacity z-50"
+          >
+            {isGenerating ? (
+              <Loader2 className="h-4 w-4 animate-spin text-yellow-700 dark:text-yellow-500" />
+            ) : (
+              <Wrench className="h-4 w-4 text-yellow-700 dark:text-yellow-500" />
+            )}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="left" className="max-w-xs">
+          <p className="text-xs font-medium">代理店サポートテーマを生成 (開発用)</p>
+          {isGenerating && progressMessage && (
+            <p className="text-xs text-muted-foreground mt-1">{progressMessage}</p>
           )}
-        </Button>
-        <Badge variant="outline" className="border-yellow-500 text-yellow-700 bg-yellow-50 dark:border-yellow-600 dark:text-yellow-500 dark:bg-yellow-950">
-          開発用
-        </Badge>
-      </div>
-      {isGenerating && progressMessage && (
-        <p className="text-sm text-muted-foreground animate-pulse">
-          {progressMessage}
-        </p>
-      )}
-    </div>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 };
